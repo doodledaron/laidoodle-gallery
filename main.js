@@ -3,11 +3,12 @@
 import * as THREE from './vendor/three.module.min.js';
 import { START, keepInside, route, clearView } from './walk.js';
 import { makeFigure } from './figure.js';
-import { makePeople, drawPeople } from './people.js';
+import { makePeople, drawPeople, seats, quiet } from './people.js';
+import { makeTable, asPicture, PENS, TOP } from './table.js';
 import { canShow, closeUp } from './pictures.js';
 
 const $ = id => document.getElementById(id);
-const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
+const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, gaze = $('gaze'), eyeKnob = gaze.firstElementChild, meter = $('meter');
 const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
 const fail = text => { $('how').textContent = text; $('go').hidden = true; };
 
@@ -17,7 +18,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 catch (e) { fail('This browser can’t show 3D. Try opening the link in Safari or Chrome.'); throw e; }
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef2f1');
 const camera = new THREE.PerspectiveCamera(55, 1, .08, 40); camera.rotation.order = 'YXZ';
-const me = { ...START, yaw: 1.2, pitch: -.17, heading: 1.2, steps: 0, go: 0 };   // yaw and pitch: where the camera looks. heading: where the figure faces
+const me = { ...START, yaw: 1.2, pitch: -.17, heading: 1.2, steps: 0, go: 0, sat: 0, lean: 0, mode: null };   // yaw and pitch: where the camera looks. heading: where the figure faces
 
 let sideways = false, sharp = Math.min(devicePixelRatio, 2), dirty = true, playing = false, handTurned = false;
 function resize() {
@@ -40,6 +41,12 @@ const solid = [], art = [];          // what a tap can hit: solid shapes, and pi
 const loader = new THREE.TextureLoader();
 const picture = async src => { const t = await loader.loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
 const get = async (src, as) => { const r = await fetch(src); if (!r.ok) throw new Error(`${src} ${r.status}`); return r[as](); };
+// the pens painted onto the table would lie on top of your drawing, so they are left out. The mugs stay
+function clearPaper(g) {
+  const p = g.attributes.position, i = g.index.array, on = v => { const x = p.getX(v), y = p.getY(v), z = p.getZ(v); return y > .7405 && y < .765 && x > 1.41 && x < 6.59 && z > -.84 && z < -.03 && Math.hypot(x - 2.4, z + .82) > .09 && Math.hypot(x - 6.2, z + .05) > .09; };
+  const left = []; for (let t = 0; t < i.length; t += 3) if (!(on(i[t]) && on(i[t + 1]) && on(i[t + 2]))) left.push(i[t], i[t + 1], i[t + 2]);
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(left), 1));
+}
 async function build() {
   const [plan, bin, floor, walls, things, light, outside] = await Promise.all([get('room/room.json', 'json'), get('room/room.bin', 'arrayBuffer'), ...['floor', 'walls', 'things', 'art-light', 'outside'].map(n => picture(`room/${n}.webp`))]);
   let at = 0;
@@ -50,6 +57,7 @@ async function build() {
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, at, index), 1)); at += index * 2; at += -at & 3;
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(mm, v => v / 1000), 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+    if (name === 'things') clearPaper(g);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map })); m.name = name; scene.add(m); solid.push(m);
   }
   // polished concrete: a second, upside-down room seen faintly through the floor. Costs almost nothing.
@@ -89,18 +97,25 @@ function placeCamera(dt) {
   if (free < away) away = free; else if (away < free) { away += (free - away) * (1 - Math.exp(-dt * 5)); if (free - away < .005) away = free; else dirty = true; }
   const k = away / BEHIND;
   camera.position.set(me.x + dir.x * k, AIM + dir.y * k, me.z + dir.z * k); camera.rotation.set(me.pitch, me.yaw, 0);
-  you.root.visible = reflection.root.visible = shade.visible = away > .6;
-  for (const f of [you, reflection]) { f.root.position.set(me.x, 0, me.z); f.pose(me.heading, me.steps, me.go, me.yaw); }
+  you.root.visible = reflection.root.visible = shade.visible = away > .6 && me.lean < .3; if (me.sat > .5) shade.visible = false;
+  for (const f of [you, reflection]) { f.root.position.set(me.x, 0, me.z); f.pose(me.heading, me.steps, me.go, me.yaw, me.sat && { sit: me.sat, draw: me.sat, busy: 0 }); }
   shade.position.x = me.x; shade.position.z = me.z;
+  if (me.lean) {                                            // sitting: lean over the paper
+    const k = me.lean * me.lean * (3 - 2 * me.lean), s = seat, far = .62, down = 1.3;
+    leanTo.set(s.x, TOP + far * Math.sin(down), s.side > 0 ? -.24 + far * Math.cos(down) : -.66 - far * Math.cos(down)); leanTurn.setFromEuler(leanEuler.set(-down, s.heading, 0));
+    camera.position.lerp(leanTo, k); camera.quaternion.slerp(leanTurn, k);
+  }
 }
+const leanTo = new THREE.Vector3(), leanTurn = new THREE.Quaternion(), leanEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 /* everyone else in the room (people.js) */
-let crowd = null, showCrowd = () => false, crowdSeen = false, meeting = null, friend = null;
+let crowd = null, table = null, showCrowd = () => false, crowdSeen = false, meeting = null, friend = null;
 function invite() {
   const spots = art.filter(m => m.userData.show !== 'yours').map(({ userData: { mid, front, step } }) => ({ ...keepInside({ x: mid.x + front.x * step + front.z * .4, z: mid.z + front.z * step - front.x * .4 }), front }));
-  crowd = makePeople(spots, say); showCrowd = drawPeople(scene, crowd.people, shade);
+  table = makeTable(scene, Math.min(8, renderer.capabilities.getMaxAnisotropy())); quiet.forEach(s => table.warm(s, 4)); table.warm(seats[1], 2);
+  crowd = makePeople(spots, say, table.sketch, s => table.mine(s).length > 0); hangMine(); showCrowd = drawPeople(scene, crowd.people, shade);
 }
 const bubble = $('say'), headAt = new THREE.Vector3(); let speaker = null, quietAt = 0;
-function say(p, words, asked) { if (speaker && !asked || meeting && !asked) return; speaker = p; bubble.textContent = words; quietAt = performance.now() + 2600 + words.length * 45; bubble.hidden = false; }
+function say(p, words, asked) { if (!asked && (speaker || meeting || seat)) return; speaker = p; bubble.textContent = words; quietAt = performance.now() + 2600 + words.length * 45; bubble.hidden = false; }
 function placeBubble() {
   if (!speaker) return;
   if (performance.now() > quietAt) { speaker = null; bubble.hidden = true; return; }
@@ -134,7 +149,7 @@ async function bringPictures() {
   const next = async () => {
     for (let job; (job = waiting.shift());) {
       const [m, src] = job;
-      try { const t = await (loaded[src] ||= picture(src + '.webp')); renderer.initTexture(t); m.material.map = t; m.visible = true; dirty = true; await new Promise(requestAnimationFrame); }
+      try { const t = await (loaded[src] ||= picture(src + '.webp')); renderer.initTexture(t); if (!m.userData.mine) m.material.map = t; m.visible = true; dirty = true; await new Promise(requestAnimationFrame); }
       catch (e) { console.warn('picture missing', src); }      // the paper just stays blank
     }
   };
@@ -142,33 +157,38 @@ async function bringPictures() {
 }
 
 /* ---------- 3 walking and looking ---------- */
-const keys = new Set(), fingers = new Map(), push = { x: 0, y: 0 }, speed = { x: 0, z: 0 };
-let path = [], face = null, walkFinger = null, stuck = 0;
+const keys = new Set(), fingers = new Map(), push = { x: 0, y: 0 }, turnTo = { x: 0, y: 0 }, speed = { x: 0, z: 0 };
+let path = [], face = null, walkFinger = null, lookFinger = null, stuck = 0;
 const REACH = 46, PACE = 2.1, TURN = .0052;
-function restStick() { if (walkFinger === null) { stick.style.left = 'calc(88px + var(--l))'; stick.style.top = `calc(100% - 88px - var(--b))`; knob.style.transform = ''; } }
+function restStick() { if (walkFinger === null) { stick.style.left = 'calc(88px + var(--l))'; stick.style.top = `calc(100% - 88px - var(--b))`; knob.style.transform = ''; }
+  if (lookFinger === null) { gaze.style.left = 'calc(100% - 88px - var(--r))'; gaze.style.top = 'calc(100% - 88px - var(--b))'; eyeKnob.style.transform = ''; } }
 const look = (dx, dy, k = TURN) => { me.yaw += dx * k; me.pitch = Math.min(.32, Math.max(-.95, me.pitch + dy * k)); dirty = true; };
 
 canvas.addEventListener('pointerdown', e => {
   if (!playing || (e.pointerType === 'mouse' && e.button)) return;
+  if (me.mode) return penDown(e);
   try { canvas.setPointerCapture(e.pointerId); } catch {}
-  const p = local(e), walks = e.pointerType !== 'mouse' && walkFinger === null && p.x < stage.clientWidth * .45;
-  fingers.set(e.pointerId, { ...p, x0: p.x, y0: p.y, t: performance.now(), walks, moved: false });
-  if (walks) walkFinger = e.pointerId;
+  const p = local(e), walks = e.pointerType !== 'mouse' && walkFinger === null && p.x < stage.clientWidth * .45, looks = e.pointerType !== 'mouse' && !walks && lookFinger === null;
+  fingers.set(e.pointerId, { ...p, x0: p.x, y0: p.y, t: performance.now(), walks, looks, moved: false });
+  if (walks) walkFinger = e.pointerId; if (looks) lookFinger = e.pointerId;
 });
 canvas.addEventListener('pointermove', e => {
+  if (me.mode) return penMove(e);
   const f = fingers.get(e.pointerId); if (!f) return;
   const p = local(e);
-  if (!f.moved && Math.hypot(p.x - f.x0, p.y - f.y0) > 8) { f.moved = true; hintDone(f.walks ? 'walk' : 'look'); if (f.walks) { path = []; face = null; stick.style.left = f.x0 + 'px'; stick.style.top = f.y0 + 'px'; } }
-  if (f.moved && f.walks) {
+  if (!f.moved && Math.hypot(p.x - f.x0, p.y - f.y0) > 8) { f.moved = true; hintDone(f.walks ? 'walk' : 'look'); if (f.walks) { leaveSeat(); path = []; face = null; stick.style.left = f.x0 + 'px'; stick.style.top = f.y0 + 'px'; } if (f.looks) { face = null; gaze.style.left = f.x0 + 'px'; gaze.style.top = f.y0 + 'px'; } }
+  if (f.moved && (f.walks || f.looks)) {
     const dx = p.x - f.x0, dy = p.y - f.y0, d = Math.hypot(dx, dy), k = Math.min(1, REACH / (d || 1));
-    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
-    push.x = dx * k / REACH; push.y = dy * k / REACH;
-  } else if (f.moved) { face = null; look(p.x - f.x, p.y - f.y); }          // the view follows your finger, like dragging a photo
+    const to = f.walks ? push : turnTo; (f.walks ? knob : eyeKnob).style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    to.x = dx * k / REACH; to.y = dy * k / REACH;
+  } else if (f.moved) { face = null; look(f.x - p.x, f.y - p.y); }          // mouse: move right to look right
   f.x = p.x; f.y = p.y;
 });
 function lift(e) {
+  if (pen && e.pointerId === pen.id) { pen = null; table.end(); showDesk(); }
   const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId);
   if (e.pointerId === walkFinger) { walkFinger = null; push.x = push.y = 0; restStick(); }
+  if (e.pointerId === lookFinger) { lookFinger = null; turnTo.x = turnTo.y = 0; restStick(); }
   if (e.type === 'pointerup' && !f.moved && performance.now() - f.t < 400) walkTo(f.x, f.y);
 }
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, lift);
@@ -178,10 +198,11 @@ const ray = new THREE.Raycaster();
 function walkTo(x, y) {
   ray.setFromCamera(new THREE.Vector2(x / stage.clientWidth * 2 - 1, 1 - y / stage.clientHeight * 2), camera);
   const hit = ray.intersectObjects(solid)[0], pic = ray.intersectObjects(art)[0];
-  const who = tapped(hit ? hit.distance : 99, pic ? pic.distance : 99); if (who) return meet(who);
-  meeting = null;
+  const who = tapped(hit ? hit.distance : 99, pic ? pic.distance : 99); if (who) { leaveSeat(); return meet(who); }
+  meeting = null; leaveSeat();
   if (pic && (!hit || pic.distance < hit.distance + .06)) return visit(pic.object, pic.point);
   if (!hit) return;
+  const chair = hit.object.name === 'things' && seatAt(hit.point); if (chair) return takeSeat(chair);
   const to = hit.point.clone();
   if (hit.object.name !== 'floor') to.addScaledVector(hit.face.normal, hit.object.name === 'walls' ? 1.3 : .5);      // tap a wall: stop a step back from it, to see it
   face = null; go(to);
@@ -202,6 +223,70 @@ function meet(p) {
   const front = { x: (me.x - p.x) / d, z: (me.z - p.z) / d }; go(p.seat ? { x: p.seat.stand.x + (me.x < p.x ? -.6 : .6), z: p.seat.stand.z } : { x: p.x + front.x * 1.2, z: p.z + front.z * 1.2 });
   face = null; meeting = p; hintDone('tap');
 }
+/* tap a stool or the table: walk over and sit down */
+let seat = null;                                            // the seat you are walking to, or sitting on
+const beside = (s, p) => Math.hypot(s.x - p.x, s.z - p.z);
+function seatAt(p) {
+  const stool = [...seats, ...quiet].find(s => p.y < .6 && beside(s, p) < .3); if (stool) return stool;
+  if (p.y > .6 && p.y < .95 && p.x > 1.2 && p.x < 6.8 && Math.abs(p.z + .45) < .6) return seats.filter(s => !s.by).sort((a, b) => beside(a, p) - beside(b, p))[0];
+}
+function takeSeat(s) {
+  if (quiet.includes(s)) return meet(s.by);                 // the introverts never have to move
+  leaveSeat(); seat = s; face = null; chosen = null; go(s.stand); hintDone('tap');
+}
+function leaveSeat() { if (seat && !me.mode) { if (seat.by === me) seat.by = null; seat = null; } }
+function sitting(dt) {
+  if (!seat) return;
+  if (!me.mode) {                                           // on the way
+    const yours = crowd.claim(seat, me), near = Math.hypot(seat.stand.x - me.x, seat.stand.z - me.z);
+    if (path.length) return; if (near > .6) return leaveSeat();
+    if (yours) { me.mode = 'sit'; me.from = { x: me.x, z: me.z }; speed.x = speed.z = 0; letGo(); table.clear(seat); drew = false; showHint(); }
+    return;
+  }
+  if (me.mode === 'draw') return;
+  const down = me.mode === 'sit', s = seat, was = me.sat;
+  if (down) { me.sat = Math.min(1, me.sat + dt / .8); if (me.sat > .5) me.lean = Math.min(1, me.lean + dt / .9); }
+  else { me.lean = Math.max(0, me.lean - dt / .7); if (me.lean < .5) me.sat = Math.max(0, me.sat - dt / .8); }
+  const k = me.sat * me.sat * (3 - 2 * me.sat), a = down ? me.from : s.stand, turn = 1 - Math.exp(-dt * 6), near = v => Math.atan2(Math.sin(s.heading - v), Math.cos(s.heading - v));
+  me.x = a.x + (s.x - a.x) * k; me.z = a.z + (s.z - a.z) * k; me.go *= 1 - turn; me.heading += near(me.heading) * turn; me.yaw += near(me.yaw) * turn; me.pitch += (-.3 - me.pitch) * turn; dirty = true;
+  if (down && me.sat === 1 && me.lean === 1) { me.mode = 'draw'; showDesk(); }
+  if (!down && was && !me.sat) { me.mode = null; s.by = null; seat = null; me.pitch = -.17; showHint(); }
+}
+/* drawing on the paper: one finger, a stylus or the mouse */
+let pen = null, ink = 0, drew = false; const paper = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP), dot = new THREE.Vector3();
+function onPaper(e) { const p = local(e); ray.setFromCamera(new THREE.Vector2(p.x / stage.clientWidth * 2 - 1, 1 - p.y / stage.clientHeight * 2), camera); return ray.ray.intersectPlane(paper, dot); }
+function penDown(e) {
+  if (me.mode !== 'draw' || !$('keep').hidden) return;
+  if (pen) { if (e.pointerType !== 'pen' || pen.stylus) return; table.drop(); }      // a stylus wins over the hand resting on the screen
+  if (!onPaper(e)) return; pen = { id: e.pointerId, stylus: e.pointerType === 'pen' }; try { canvas.setPointerCapture(e.pointerId); } catch {}
+  table.start(seat, ink, dot.x, dot.z); drew = true; dirty = true;
+}
+function penMove(e) { if (!pen || e.pointerId !== pen.id) return; const all = e.getCoalescedEvents?.() || []; for (const q of all.length ? all : [e]) if (onPaper(q)) table.to(dot.x, dot.z); dirty = true; }
+function showDesk() {
+  const on = me.mode === 'draw', ask = !$('keep').hidden; $('desk').hidden = !on || ask; if (!on) return;
+  [...$('pens').children].forEach((b, i) => b.setAttribute('aria-pressed', i === ink)); $('undo').disabled = !table.mine(seat).length;
+}
+$('pens').append(...PENS.map((c, i) => { const b = document.createElement('button'); b.style.setProperty('--ink', c); b.setAttribute('aria-label', ['blue', 'pink', 'tangerine', 'black'][i] + ' pen'); b.onclick = () => { ink = i; showDesk(); }; return b; }));
+const undo = () => { if (me.mode === 'draw' && !pen) { table.undo(seat); dirty = true; showDesk(); } };
+const standUp = () => { if (me.mode !== 'draw') return; $('keep').hidden = true; me.mode = 'rise'; showDesk(); dirty = true; canvas.focus({ preventScroll: true }); };
+$('undo').onclick = undo;
+$('done').onclick = () => { if (drew && table.mine(seat).length) { $('keep').hidden = false; showDesk(); $('hangit').focus({ preventScroll: true }); } else standUp(); };
+$('leaveit').onclick = standUp;
+$('hangit').onclick = () => { keepOnStand(table.mine(seat), seat.side); standUp(); };
+/* your scribbles on the empty stands. Only on this phone: nobody else sees them */
+const STANDS = 'laidoodle-gallery-stands'; let hung = []; try { hung = JSON.parse(localStorage.getItem(STANDS)) || []; } catch {}
+function hangMine() {
+  const stands = art.filter(m => m.userData.show === 'yours' || m.userData.mine);
+  hung.slice(-stands.length).forEach((h, i) => {
+    const m = stands[i], a = m.geometry.attributes.position, side = (p, q) => Math.hypot(a.getX(p) - a.getX(q), a.getY(p) - a.getY(q), a.getZ(p) - a.getZ(q)), c = asPicture(h.strokes, h.side, side(0, 1), side(1, 2));
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (m.userData.mine) m.material.map.dispose(); m.material.map = t; m.userData.mine = c; dirty = true;
+  });
+}
+function keepOnStand(strokes, side) {
+  hung.push({ side, strokes: strokes.map(({ c, p }) => ({ c, p })) }); hung = hung.slice(-art.filter(m => m.userData.show === 'yours').length);
+  try { localStorage.setItem(STANDS, JSON.stringify(hung)); } catch {}
+  hangMine(); note('it’s on a stand in the art space. only you can see it');
+}
 /* tap a picture: from far, walk up to it. From near, open it */
 function visit(m, point) {
   const { mid, front, step, show } = m.userData, spot = show.startsWith('paper') ? point : mid;
@@ -213,25 +298,29 @@ function inView(m) {
   const { mid, front } = m.userData, dx = mid.x - me.x, dz = mid.z - me.z, d = Math.hypot(dx, dz) || 1;
   return front.x * dx + front.z * dz > 0 ? -1 : (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d;
 }
-let looking = null, chosen = null;      // chosen: the picture you tapped, which wins over its neighbours
+let looking = null, chosen = null, nearSeat = null;      // chosen: the picture you tapped, which wins over its neighbours
 function noticeArt() {
   let best = null, score = .8;
   for (const m of art) { const { mid, step } = m.userData; if (Math.hypot(mid.x - me.x, mid.z - me.z) > step + 1) continue; const v = inView(m) + (m === chosen ? .3 : 0); if (v > score) { score = v; best = m; } }
   let who = null, close = 1.9;                              // no picture in front of you: maybe a person
   if (!best) for (const p of crowd.people) { const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz); if (d < close && (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d > .55) { close = d; who = p; } }
-  if (best !== looking || who !== friend) { looking = best; friend = who; $('look').hidden = !best && !who; $('look').textContent = best ? 'look closer' : 'say hi'; showHint(); }
+  let spot = null; if (!best && !seat) for (const s of seats) if (Math.hypot(s.stand.x - me.x, s.stand.z - me.z) < .8 && (!s.by || s.by === me) && (!spot || beside(s, me) < beside(spot, me))) spot = s;
+  if (spot) who = null; if (seat) best = who = null;
+  if (best !== looking || who !== friend || spot !== nearSeat) { looking = best; friend = who; nearSeat = spot; $('look').hidden = !best && !who && !spot; $('look').textContent = best ? 'look closer' : spot ? 'sit and draw' : 'say hi'; showHint(); }
 }
 const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
-addEventListener('keydown', e => { if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { path = []; face = null; hintDone('walk'); } } });
+addEventListener('keydown', e => { if (playing && me.mode) { if (e.key === 'Escape') { e.preventDefault(); if ($('keep').hidden) $('done').click(); else standUp(); } if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); } return; } if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { leaveSeat(); path = []; face = null; hintDone('walk'); } } });
 addEventListener('keyup', e => keys.delete(e.code));
-function letGo() { keys.clear(); fingers.clear(); walkFinger = null; push.x = push.y = 0; restStick(); }
+function letGo() { if (pen) { pen = null; table.end(); } keys.clear(); fingers.clear(); walkFinger = lookFinger = null; push.x = push.y = turnTo.x = turnTo.y = 0; restStick(); }
 addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 
 function step(dt) {
+  sitting(dt); if (me.mode) return;
   let sx = push.x, sy = push.y;
   for (const k of keys) if (MOVE[k]) { sx += MOVE[k][0]; sy += MOVE[k][1]; }
   const turn = keys.has('ArrowLeft') - keys.has('ArrowRight'); if (turn) look(turn * dt, 0, 1.7);
+  const far = Math.hypot(turnTo.x, turnTo.y); if (far > .08) { const v = (.3 + .7 * far) * dt; look(-turnTo.x * v * 2.3, -turnTo.y * v * 1.2, 1); }      // right stick: push right to look right, up to look up. Further is faster
   const n = Math.max(1, Math.hypot(sx, sy)); sx /= n; sy /= n;
   let vx = (sx * Math.cos(me.yaw) + sy * Math.sin(me.yaw)) * PACE, vz = (-sx * Math.sin(me.yaw) + sy * Math.cos(me.yaw)) * PACE;
   if (path.length) {
@@ -270,6 +359,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last, dt = Math.min(.05, ms / 1000); last = now;
   if (playing) { step(dt); crowd.step(dt, me); }
+  if (table && table.show(now, !!pen || dirty && me.mode === 'draw')) crowdSeen = true;
   // you moved: draw at full speed. Only the others moved: half speed is plenty, and nothing at all when they are out of sight
   const mine = dirty; if (!mine && (!playing || now - drawn < 30)) { ran = false; return; }
   dirty = false; drawn = now;
@@ -297,15 +387,17 @@ function showMeter(fps) {
 meter.onclick = () => { wide = !wide; meter.setAttribute('aria-expanded', wide); showMeter(); };
 
 /* ---------- 5 one small hint at a time ---------- */
-const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thumb: drag to look around'], ['tap', 'tap the floor, a picture or a person']]
-  : [['look', 'drag to look around'], ['walk', 'W A S D or the arrow keys to walk'], ['tap', 'click the floor, a picture or a person']];
+const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thumb: drag to look around'], ['tap', 'tap the floor, a picture, a person or a seat']]
+  : [['look', 'drag to look around'], ['walk', 'W A S D or the arrow keys to walk'], ['tap', 'click the floor, a picture, a person or a seat']];
 function hintDone(what) { const i = hints.findIndex(h => h[0] === what); if (i < 0) return; hints.splice(i, 1); setTimeout(showHint, 700); }
-function showHint() { $('hint').hidden = !hints.length || !!looking || !!friend; if (hints.length) $('hint').textContent = hints[0][1]; }
+let noteUntil = 0;
+function note(words) { noteUntil = performance.now() + 5000; $('hint').textContent = words; $('hint').hidden = false; setTimeout(showHint, 5100); }
+function showHint() { stick.hidden = gaze.hidden = !touch || !playing || !!me.mode; if (performance.now() < noteUntil) return; $('hint').hidden = !hints.length || !!looking || !!friend || !!nearSeat || !!me.mode; if (hints.length) $('hint').textContent = hints[0][1]; }
 
 /* ---------- 6 look closer ---------- */
 const closer = $('closer'), strip = $('strip'), view = { x: 0, y: 0, zoom: 1 };
 function openCloser(m) {
-  const c = closeUp(m.userData.show), many = c.files.length > 1, seen = canShow(m.userData.show);
+  const own = m.userData.mine, c = own ? { title: 'yours', files: [own.toDataURL()] } : closeUp(m.userData.show), many = c.files.length > 1, seen = canShow(m.userData.show);
   letGo(); path = []; playing = false; closer.hidden = false;
   $('name').textContent = c.title; $('soon').hidden = seen; $('soon').textContent = 'This one stays between the people who were there.';
   $('more').hidden = !c.link; if (c.link) [$('more').textContent, $('more').href] = c.link;
@@ -331,16 +423,16 @@ for (const t of ['pointerup', 'pointercancel']) $('frame').addEventListener(t, e
   view.x = px - (px - view.x) * k; view.y = py - (py - view.y) * k; place();
 });
 closer.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeCloser(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { view.x += e.key === 'ArrowLeft' ? 160 : -160; place(); } });
-$('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(looking) : friend && crowd.greet(friend, me);
+$('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(looking) : nearSeat ? takeSeat(nearSeat) : friend && crowd.greet(friend, me);
 
 /* ---------- 7 start ---------- */
 $('how').textContent = touch ? 'Left thumb walks, right thumb looks around.' : 'Drag to look around. W A S D or the arrow keys to walk.';
 $('turned').onclick = () => { handTurned = true; resize(); };
-$('go').onclick = () => { playing = true; $('intro').classList.add('gone'); $('intro').inert = true; stick.hidden = !touch; meter.hidden = false; showMeter(); showHint(); canvas.tabIndex = -1; canvas.focus({ preventScroll: true }); };
+$('go').onclick = () => { playing = true; $('intro').classList.add('gone'); $('intro').inert = true; stick.hidden = gaze.hidden = !touch; meter.hidden = false; showMeter(); showHint(); canvas.tabIndex = -1; canvas.focus({ preventScroll: true }); };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); playing = false; $('intro').classList.remove('gone'); $('intro').inert = false; $('how').textContent = 'The room went to sleep.'; const go = $('go'); go.textContent = 'open it again'; go.onclick = () => location.reload(); });
 addEventListener('resize', resize); resize();
 try {
   await build(); readyAfter = performance.now() / 1000;
   $('go').disabled = false; $('go').textContent = 'step in'; dirty = true; requestAnimationFrame(frame); bringPictures();
 } catch (e) { console.error(e); fail('The room didn’t load. Check your connection, then refresh the page.'); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get crowd() { return crowd; }, meet, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };

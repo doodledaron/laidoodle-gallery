@@ -36,7 +36,7 @@ export function makeFigure(color = BLUE, has = []) {
   }
 
   /** heading: which way it faces. steps: how far through a pair of steps (0 to 2π). go: 0 standing, 1 walking. camYaw: the head always shows its round side.
-      doing: { sit, draw, wave, hold, talk, nod } each 0 to 1, and t, the time in seconds */
+      doing: { sit, draw, busy (is the pen moving), wave, hold, talk, nod } each 0 to 1, and t, the time in seconds */
   return { root, pose(heading, steps, go, camYaw, doing) {
     root.rotation.y = heading; head.rotation.set(0, camYaw - heading, 0); head.position.y = HEAD;
     const s = Math.sin(steps), c = Math.cos(steps), bend = (v, k) => -k * Math.max(0, v);
@@ -46,12 +46,12 @@ export function makeFigure(color = BLUE, has = []) {
     armR.a.rotation.set(s * .5 * go, 0, .42 - .12 * go); armR.b.rotation.set(.12 + .4 * go, 0, -.16);
     body.position.y = -.028 * go * Math.abs(s) + .006; body.rotation.x = -.05 * go;
     if (!doing) return;
-    const { sit = 0, draw = 0, wave = 0, hold = 0, talk = 0, nod = 0, t = 0 } = doing;
+    const { sit = 0, draw = 0, busy = 1, wave = 0, hold = 0, talk = 0, nod = 0, t = 0 } = doing;
     const mix = (joint, x, z, k) => { joint.rotation.x += (x - joint.rotation.x) * k; joint.rotation.z += (z - joint.rotation.z) * k; };
     if (sit) { body.position.y -= .24 * sit; for (const [l, z] of [[legL, -.2], [legR, .2]]) { mix(l.a, 1.32, z, sit); mix(l.b, -1.3, 0, sit); } }
     if (talk) { mix(armR.a, .5 + .2 * Math.sin(t * 3.1), .55 + .12 * Math.sin(t * 2.3), talk); mix(armR.b, .9 + .35 * Math.sin(t * 4.3), 0, talk); }
     const q = Math.floor(t * 9);                            // drawn by hand: the pen jumps in little steps, never glides
-    if (draw) { mix(armL.a, .95, -.28, draw); mix(armL.b, .76, .3, draw); mix(armR.a, .97 + .05 * Math.sin(q * 2.4), .1 + .13 * Math.sin(q * 1.7), draw); mix(armR.b, .74 + .07 * Math.sin(q * 3.1), -.1, draw); }
+    if (draw) { mix(armL.a, .95, -.28, draw); mix(armL.b, .76, .3, draw); mix(armR.a, .97 + .05 * busy * Math.sin(q * 2.4), .1 + .13 * busy * Math.sin(q * 1.7), draw); mix(armR.b, .74 + .07 * busy * Math.sin(q * 3.1), -.1, draw); }
     if (hold) { mix(armL.a, 0, -2.4, hold); mix(armL.b, 0, .25 + .05 * Math.sin(t * 2), hold); }
     if (wave) { mix(armR.a, 0, 2.35, wave); mix(armR.b, 0, .3 + .5 * Math.sin(t * 10), wave); }
     head.position.y -= .045 * nod; head.position.z = -.03 * nod;

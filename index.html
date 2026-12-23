@@ -20,11 +20,17 @@
 <!-- everything lives in #stage, which main.js turns sideways when a phone is held upright -->
 <div id="stage">
   <canvas id="world" aria-label="a gallery room with doodles, which you can walk around"></canvas>
-  <div id="stick" hidden><span></span></div>
+  <div id="stick" class="stick" hidden><span></span></div>
+  <div id="gaze" class="stick" hidden><span></span></div>
   <p id="hint" hidden></p>
   <button id="meter" hidden aria-expanded="false" aria-label="how smoothly it is running"></button>
   <p id="say" role="status" hidden></p>
   <button id="look" class="btn" hidden>look closer</button>
+  <div id="desk" hidden>
+    <div id="pens" role="group" aria-label="pens"></div>
+    <div id="tools"><button id="undo" class="btn quiet">undo</button><button id="done" class="btn">done</button></div>
+  </div>
+  <div id="keep" role="dialog" aria-label="keep your drawing" hidden><p>Hang it on an empty stand?</p><div><button id="hangit" class="btn">hang it up</button><button id="leaveit" class="btn quiet">leave it here</button></div></div>
   <section id="closer" role="dialog" aria-modal="true" aria-labelledby="name" hidden>
     <div id="frame"><div id="strip"></div><p id="soon" hidden></p></div>
     <div id="bar"><button id="back" class="btn">back</button><p><b id="name"></b> <span id="tip"></span></p><a id="more" class="btn" target="_blank" rel="noopener" hidden></a></div>

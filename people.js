@@ -8,17 +8,18 @@ const BLUE = '#1F35B3', PINK = '#E4566A';
 const pick = a => a[Math.floor(Math.random() * a.length)], between = (a, b) => a + Math.random() * (b - a), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const turnBy = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)), toward = (a, b) => Math.atan2(a.x - b.x, a.z - b.z);
 // stools at the long table. side 1 is the window side, -1 the long-paper side
-const stool = (x, side) => ({ x, z: side > 0 ? .37 : -1.27, stand: { x, z: side > 0 ? .9 : -1.8 }, heading: side > 0 ? 0 : Math.PI, by: null });
-const quiet = [stool(1.9, 1), stool(1.9, -1)];
+const stool = (x, side) => ({ x, side, z: side > 0 ? .37 : -1.27, stand: { x, z: side > 0 ? .9 : -1.8 }, heading: side > 0 ? 0 : Math.PI, by: null });
+export const quiet = [stool(1.9, 1), stool(1.9, -1)];
 export const seats = [stool(3.3, 1), stool(4.7, -1), stool(6.1, 1), stool(3.3, -1), stool(4.7, 1), stool(6.1, -1)];
 const LINES = {
   host: ['hi! so glad you came', 'we draw badly, together', 'have you seen the long papers?', 'take your time, stay as long as you like'],
   doodler: ['it was meant to be a cat', 'I have no plan at all', 'the wobbly lines are the best ones', 'I only came to draw one star'],
+  moving: ['here, take mine', 'all yours, I need to stretch'],
   introvert: ['…hi', '(a tiny nod)', '(turns the paper so you can see)'],
 };
 
-/** art: places worth standing at, each { x, z, front }. say(person, words): shows a speech bubble */
-export function makePeople(art, say) {
+/** art: places worth standing at, each { x, z, front }. say(person, words): shows a speech bubble. sketch(person, dt): draws a bit more of their doodle, true while the pen moves. full(seat): your scribble is there */
+export function makePeople(art, say, sketch = () => true, full = () => false) {
   const add = (role, color, has, size, at) => ({ role, figure: makeFigure(color, has), size, x: 0, z: 0, heading: 0, steps: Math.random() * 6, go: 0, path: [], at: null, seat: null, sat: 0, doing: 'stand', wait: 0, held: 0, stuck: 0, visits: 0, hush: 0, line: 0, t: Math.random() * 9,
     does: { sit: 0, draw: 0, wave: 0, hold: role === 'host' ? 1 : 0, talk: 0, nod: 0 }, waving: 0, nodding: 0, talking: 0, ...at });
   const sitting = (s, wait) => { return { x: s.x, z: s.z, heading: s.heading, seat: s, sat: 1, doing: 'draw', wait }; };
@@ -37,7 +38,7 @@ export function makePeople(art, say) {
   function next(p) {
     p.friend = null; p.at = null; p.face = null;
     if (p.role === 'doodler' && p.visits <= 0) {            // done mingling: any free seat
-      const s = pick(seats.filter(s => !s.by)); if (s) { s.by = p; p.seat = s; return walk(p, s.stand); }
+      const free = seats.filter(s => !s.by), s = pick(free.filter(s => !full(s))) || pick(free); if (s) { s.by = p; p.seat = s; return walk(p, s.stand); }
     }
     p.visits--;
     const friends = people.filter(o => o !== p && !o.friend && (o.sat === 1 && o.wait > 14 || o.doing === 'stand' && !o.held) && o !== p.last);
@@ -63,6 +64,13 @@ export function makePeople(art, say) {
     if (p.role === 'introvert') p.nodding = 1; else { p.waving = 1.7; if (!p.sat) p.held = 4; }
     if (words) say(p, LINES[p.role][p.line++ % LINES[p.role].length], asked);
   }
+  /** you want this seat: whoever has it gets up for you. Then the seat is yours */
+  function claim(s, me) {
+    const o = s.by; if (o === me) return true; if (!o) { s.by = me; return true; }
+    if (o.doing === 'draw') { o.wait = 0; o.waving = 1; say(o, LINES.moving[o.line++ % 2], true); }
+    else if (o.doing === 'walk') { o.seat = null; o.visits = 2; s.by = me; next(o); return true; }
+    return false;
+  }
   function step(p, dt, me) {
     p.t += dt; p.hush -= dt; const was = { x: p.x, z: p.z }, d = gap(p, me);
     if (p.hush < 0 && d < (p.role === 'host' ? 3 : 1.7) && p.doing !== 'sit' && p.doing !== 'rise') greet(p, me, p.role === 'host', false);
@@ -74,7 +82,7 @@ export function makePeople(art, say) {
       else if (gap(p, q) < (p.path.length > 1 ? .12 : .07)) p.path.shift();
       else { const v = Math.min(p.role === 'host' ? 1.05 : .92, gap(p, q) * 3 + .2) * dt / gap(p, q); p.x += (q.x - p.x) * v; p.z += (q.z - p.z) * v; moving = true; face = toward(p, q); }
     } else if (p.doing === 'stand') { p.wait -= dt; if (p.face) face = toward(p, p.face); if (p.wait <= 0) next(p); }
-    else if (p.doing === 'draw') { p.wait -= dt; if (p.wait <= 0) p.doing = 'rise'; }
+    else if (p.doing === 'draw') { p.wait -= dt; p.does.busy = sketch(p, dt) ? 1 : 0; if (p.wait <= 0) p.doing = 'rise'; }
     if (p.doing === 'sit' || p.doing === 'rise') {
       p.sat = Math.min(1, Math.max(0, p.sat + (p.doing === 'sit' ? dt : -dt) / .8)); const s = p.seat, k = p.sat * p.sat * (3 - 2 * p.sat), a = p.doing === 'sit' ? p.from : s.stand;
       p.x = a.x + (s.x - a.x) * k; p.z = a.z + (s.z - a.z) * k; face = s.heading;
@@ -93,7 +101,7 @@ export function makePeople(art, say) {
     p.does.sit = p.sat * p.sat * (3 - 2 * p.sat); ease('draw', p.doing === 'draw' ? 1 : 0); ease('wave', p.waving > 0 ? 1 : 0); ease('talk', p.talking > 0 && p.doing === 'stand' ? 1 : 0);
     p.does.nod = Math.sin(p.nodding * Math.PI) ** 2; p.does.t = p.t;
   }
-  return { people, greet, step(dt, me) { for (const p of people) step(p, dt, me); } };
+  return { people, greet, claim, step(dt, me) { for (const p of people) step(p, dt, me); } };
 }
 
 /** Draws everyone with a handful of shared shapes, so six people cost a phone about as much as one. */
