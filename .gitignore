@@ -1,6 +1,6 @@
 .DS_Store
 not-published/
 blender/bake/
-# pictures still waiting for a yes (see WAITING in pictures.js)
+# pictures that stay private (see PRIVATE in pictures.js)
 art/m2.webp
 art/big/m2.webp

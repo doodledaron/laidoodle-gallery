@@ -265,7 +265,7 @@ const closer = $('closer'), strip = $('strip'), view = { x: 0, y: 0, zoom: 1 };
 function openCloser(m) {
   const c = closeUp(m.userData.show), many = c.files.length > 1, seen = canShow(m.userData.show);
   letGo(); path = []; playing = false; closer.hidden = false;
-  $('name').textContent = c.title; $('soon').hidden = seen; $('soon').textContent = 'This one isn’t hung up yet. Come back soon.';
+  $('name').textContent = c.title; $('soon').hidden = seen; $('soon').textContent = 'This one stays between the people who were there.';
   $('more').hidden = !c.link; if (c.link) [$('more').textContent, $('more').href] = c.link;
   $('tip').hidden = !seen; $('tip').textContent = (many ? 'drag along the paper, ' : '') + (touch ? 'tap to zoom' : 'click to zoom');
   strip.replaceChildren(...(seen ? c.files : []).map((src, i) => { const im = new Image(); im.alt = many ? `${c.title}, part ${i + 1} of ${c.files.length}` : c.title || 'a doodle'; im.draggable = false; im.onload = () => place(); im.src = src; return im; }));

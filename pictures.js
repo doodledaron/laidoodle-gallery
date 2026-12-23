@@ -1,10 +1,9 @@
 // WHAT HANGS WHERE is in room/room.json (made by blender/). This file only holds the words, and who may see it.
 
 // Doodles and group photos are public since 24 Dec 2026, with their owners' OK.
-// Anything still waiting for a yes goes in this list AND in .gitignore, and shows as blank paper.
-const WAITING = ['m2'];
-const atHome = ['localhost', '127.0.0.1'].includes(location.hostname) && location.search !== '?public';      // add ?public to see what visitors see
-export const canShow = id => atHome || !WAITING.includes(id);
+// Pictures in this list stay private: they show as blank paper everywhere. Keep them in .gitignore too.
+const PRIVATE = ['m2'];
+export const canShow = id => !PRIVATE.includes(id);
 
 const long = n => ({ title: `long paper ${n}`, files: [0, 1, 2, 3].map(i => `paper-${n}-${i}`) });
 export const words = {
