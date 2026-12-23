@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>laidoodle gallery</title>
+<meta name="description" content="a quiet room to walk around in.">
+<meta name="theme-color" content="#F7EFDF">
+<meta name="robots" content="noindex"><!-- test build: remove when the gallery opens -->
+<link rel="icon" href="assets/laidoodle-mark.svg" type="image/svg+xml">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="preload" href="room/room.json" as="fetch" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<!-- everything lives in #stage, which main.js turns sideways when a phone is held upright -->
+<div id="stage">
+  <canvas id="world" aria-label="an empty gallery room you can walk around"></canvas>
+  <div id="stick" hidden><span></span></div>
+  <p id="hint" hidden></p>
+  <button id="meter" hidden aria-expanded="false" aria-label="how smoothly it is running"></button>
+  <section id="intro">
+    <h1><img src="assets/laidoodle-wordmark.svg" alt="laidoodle"></h1>
+    <p id="how"></p>
+    <button id="go" class="btn" disabled>opening the room…</button>
+  </section>
+</div>
+<section id="turn" hidden>
+  <svg viewBox="0 0 120 120" width="120" aria-hidden="true"><rect x="12" y="52" width="96" height="52" rx="9"/><path transform="matrix(-1 0 0 1 120 0)" d="M34 34C48 16 76 14 92 32M92 32l1-14M92 32l-14-2"/></svg>
+  <h2>turn your phone sideways</h2>
+  <p>If the screen stays put, turn the phone to the left anyway and tap below.</p>
+  <button id="turned" class="btn">I’ve turned it</button>
+</section>
+</body>
+</html>

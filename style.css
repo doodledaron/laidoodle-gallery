@@ -1,0 +1,25 @@
+:root{--paper:#F7EFDF;--rim:#FFFBF2;--blue:#1F35B3;--pink:#E4566A;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--paper);color:var(--blue);font:500 17px/1.45 'DM Sans',system-ui,sans-serif;-webkit-text-size-adjust:none}
+#stage{position:fixed;top:0;left:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* phone held upright: the whole game is drawn a quarter turn round, and the notch is now on the game's left */
+#stage.sideways{transform-origin:0 0;transform:rotate(90deg);--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
+#world{display:block;width:100%;height:100%;outline:none}
+.btn{font:700 18px/1 'DM Sans',system-ui,sans-serif;color:var(--rim);background:var(--blue);border:0;border-radius:4px;padding:17px 26px;min-height:52px;cursor:pointer;touch-action:manipulation}
+.btn:disabled{background:none;color:var(--blue);cursor:default}
+:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+#intro{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:16px calc(24px + var(--r)) calc(16px + var(--b)) calc(24px + var(--l));transition:opacity .5s}
+#intro.gone{opacity:0;pointer-events:none}
+#intro img{display:block;width:min(300px,60%);margin:auto}
+#how{max-width:30em}
+#stick{position:absolute;width:112px;height:112px;margin:-56px;border:3px solid var(--rim);border-radius:50%;background:#1f35b322;pointer-events:none;opacity:.75}
+#stick span{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--rim)}
+#hint{position:absolute;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);background:var(--rim);padding:10px 16px;border-radius:4px;white-space:nowrap;pointer-events:none}
+#meter{position:absolute;top:calc(10px + var(--t));right:calc(10px + var(--r));min-width:44px;min-height:44px;padding:8px 12px;border:0;border-radius:4px;background:var(--rim);color:var(--blue);font:500 15px/1.5 'DM Sans',system-ui,sans-serif;text-align:left;white-space:pre-line;cursor:pointer;font-variant-numeric:tabular-nums}
+#turn{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px}
+#turn h2{font-size:26px;line-height:1.2}
+#turn p{max-width:19em}
+#turn svg{fill:none;stroke:var(--blue);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#turn path{stroke:var(--pink)}
+@media (prefers-reduced-motion:reduce){#intro{transition:none}}
