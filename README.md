@@ -8,7 +8,7 @@ Next: choosing who you are, and drinks last.
 
 ## Play
 
-- Phone and tablet: played sideways. The left stick walks, the right stick looks around, or tap the floor to walk there.
+- Phone and tablet: played sideways. The left stick walks, holding and pushing anywhere on the right looks around, or tap the floor to walk there.
 - Computer: drag to look, W A S D or the arrow keys to walk, or click the floor.
 - Tap a picture to walk up to it, then "look closer".
 - Tap a stool or the table to sit and draw. Four pens, undo, and "done" to hang it on an empty stand.

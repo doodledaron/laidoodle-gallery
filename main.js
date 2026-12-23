@@ -9,7 +9,7 @@ import { concrete, plaster, wood, reflects, drawMirror, shared } from './surface
 import { canShow, closeUp } from './pictures.js';
 
 const $ = id => document.getElementById(id);
-const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, gaze = $('gaze'), eyeKnob = gaze.firstElementChild, meter = $('meter');
+const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
 const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
 const fail = text => { $('how').textContent = text; $('go').hidden = true; };
 
@@ -154,8 +154,7 @@ async function bringPictures() {
 const keys = new Set(), fingers = new Map(), push = { x: 0, y: 0 }, turnTo = { x: 0, y: 0 }, speed = { x: 0, z: 0 };
 let path = [], face = null, walkFinger = null, lookFinger = null, stuck = 0;
 const REACH = 46, PACE = 2.1, TURN = .0052;
-function restStick() { if (walkFinger === null) { stick.style.left = 'calc(88px + var(--l))'; stick.style.top = `calc(100% - 88px - var(--b))`; knob.style.transform = ''; }
-  if (lookFinger === null) { gaze.style.left = 'calc(100% - 88px - var(--r))'; gaze.style.top = 'calc(100% - 88px - var(--b))'; eyeKnob.style.transform = ''; } }
+function restStick() { if (walkFinger === null) { stick.style.left = 'calc(88px + var(--l))'; stick.style.top = `calc(100% - 88px - var(--b))`; knob.style.transform = ''; } }
 const look = (dx, dy, k = TURN) => { me.yaw += dx * k; me.pitch = Math.min(.32, Math.max(-.95, me.pitch + dy * k)); dirty = true; };
 
 canvas.addEventListener('pointerdown', e => {
@@ -170,10 +169,10 @@ canvas.addEventListener('pointermove', e => {
   if (me.mode) return penMove(e);
   const f = fingers.get(e.pointerId); if (!f) return;
   const p = local(e);
-  if (!f.moved && Math.hypot(p.x - f.x0, p.y - f.y0) > 8) { f.moved = true; hintDone(f.walks ? 'walk' : 'look'); if (f.walks) { leaveSeat(); path = []; face = null; stick.style.left = f.x0 + 'px'; stick.style.top = f.y0 + 'px'; } if (f.looks) { face = null; gaze.style.left = f.x0 + 'px'; gaze.style.top = f.y0 + 'px'; } }
+  if (!f.moved && Math.hypot(p.x - f.x0, p.y - f.y0) > 8) { f.moved = true; hintDone(f.walks ? 'walk' : 'look'); if (f.walks) { leaveSeat(); path = []; face = null; stick.style.left = f.x0 + 'px'; stick.style.top = f.y0 + 'px'; } if (f.looks) { face = null; } }
   if (f.moved && (f.walks || f.looks)) {
     const dx = p.x - f.x0, dy = p.y - f.y0, d = Math.hypot(dx, dy), k = Math.min(1, REACH / (d || 1));
-    const to = f.walks ? push : turnTo; (f.walks ? knob : eyeKnob).style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    const to = f.walks ? push : turnTo; if (f.walks) knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
     to.x = dx * k / REACH; to.y = dy * k / REACH;
   } else if (f.moved) { face = null; look(f.x - p.x, f.y - p.y); }          // mouse: move right to look right
   f.x = p.x; f.y = p.y;
@@ -182,7 +181,7 @@ function lift(e) {
   if (pen && e.pointerId === pen.id) { pen = null; table.end(); showDesk(); }
   const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId);
   if (e.pointerId === walkFinger) { walkFinger = null; push.x = push.y = 0; restStick(); }
-  if (e.pointerId === lookFinger) { lookFinger = null; turnTo.x = turnTo.y = 0; restStick(); }
+  if (e.pointerId === lookFinger) { lookFinger = null; turnTo.x = turnTo.y = 0; }
   if (e.type === 'pointerup' && !f.moved && performance.now() - f.t < 400) walkTo(f.x, f.y);
 }
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, lift);
@@ -388,7 +387,7 @@ const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thu
 function hintDone(what) { const i = hints.findIndex(h => h[0] === what); if (i < 0) return; hints.splice(i, 1); setTimeout(showHint, 700); }
 let noteUntil = 0;
 function note(words) { noteUntil = performance.now() + 5000; $('hint').textContent = words; $('hint').hidden = false; setTimeout(showHint, 5100); }
-function showHint() { stick.hidden = gaze.hidden = !touch || !playing || !!me.mode; if (performance.now() < noteUntil) return; $('hint').hidden = !hints.length || !!looking || !!friend || !!nearSeat || !!me.mode; if (hints.length) $('hint').textContent = hints[0][1]; }
+function showHint() { stick.hidden = !touch || !playing || !!me.mode; if (performance.now() < noteUntil) return; $('hint').hidden = !hints.length || !!looking || !!friend || !!nearSeat || !!me.mode; if (hints.length) $('hint').textContent = hints[0][1]; }
 
 /* ---------- 6 look closer ---------- */
 const closer = $('closer'), strip = $('strip'), view = { x: 0, y: 0, zoom: 1 };
@@ -424,7 +423,7 @@ $('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(
 /* ---------- 7 start ---------- */
 $('how').textContent = touch ? 'Left thumb walks, right thumb looks around.' : 'Drag to look around. W A S D or the arrow keys to walk.';
 $('turned').onclick = () => { handTurned = true; resize(); };
-$('go').onclick = () => { playing = true; $('intro').classList.add('gone'); $('intro').inert = true; stick.hidden = gaze.hidden = !touch; meter.hidden = false; showMeter(); showHint(); canvas.tabIndex = -1; canvas.focus({ preventScroll: true }); };
+$('go').onclick = () => { playing = true; $('intro').classList.add('gone'); $('intro').inert = true; stick.hidden = !touch; meter.hidden = false; showMeter(); showHint(); canvas.tabIndex = -1; canvas.focus({ preventScroll: true }); };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); playing = false; $('intro').classList.remove('gone'); $('intro').inert = false; $('how').textContent = 'The room went to sleep.'; const go = $('go'); go.textContent = 'open it again'; go.onclick = () => location.reload(); });
 addEventListener('resize', resize); resize();
 try {
