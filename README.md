@@ -36,8 +36,8 @@ Then open http://localhost:8773. There is nothing to install or build.
 
 1 unit is 1 metre. The room is 20 × 7.5 × 3.4 m.
 
-`art/` holds people's doodles and group photos. It stays on Daron's computer until their owners say yes; until then the public room shows blank paper there. Open http://localhost:8773/?public to see what visitors see.
+`art/` holds people's doodles and group photos, shown with their OK. Please don't reuse them. Any picture still waiting for a yes stays off GitHub and shows as blank paper (see `WAITING` in `pictures.js`). Open http://localhost:8773/?public to see what visitors see.
 
-`not-published/` stays on Daron's computer: earlier previews and the paper-world demo, which hold photos of people and doodles that still need their owners' OK.
+`not-published/` stays on Daron's computer: earlier previews and the paper-world demo, which include pictures that aren't cleared to share.
 
 The laidoodle logo belongs to laidoodle.

@@ -3,7 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { START, keepInside, route, clearView } from './walk.js';
 import { makeFigure } from './figure.js';
-import { showArt, closeUp } from './pictures.js';
+import { canShow, closeUp } from './pictures.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
@@ -107,7 +107,7 @@ function hang(list, light) {
     const [p, q, , s] = a.at.map(v => new THREE.Vector3(...v)), mid = p.clone().add(new THREE.Vector3(...a.at[2])).multiplyScalar(.5);
     const front = q.clone().sub(p).cross(s.clone().sub(p)).normalize();
     if (a.show) { Object.assign(m.userData, { show: a.show, mid, front, tile: +(a.img.match(/paper-\d-(\d)/)?.[1] ?? 0), step: a.show.startsWith('paper') ? 1.45 : a.at[2][1] - a.at[0][1] < .4 ? .8 : 1.15 }); art.push(m); }
-    if (a.img.startsWith('torn/') || showArt) waiting.push([m, a.img]);
+    if (!a.show || canShow(a.show)) waiting.push([m, a.img]);
   });
 }
 const loaded = {};
@@ -263,7 +263,7 @@ function showHint() { $('hint').hidden = !hints.length || !!looking; if (hints.l
 /* ---------- 6 look closer ---------- */
 const closer = $('closer'), strip = $('strip'), view = { x: 0, y: 0, zoom: 1 };
 function openCloser(m) {
-  const c = closeUp(m.userData.show), many = c.files.length > 1, seen = showArt || c.ours;
+  const c = closeUp(m.userData.show), many = c.files.length > 1, seen = canShow(m.userData.show);
   letGo(); path = []; playing = false; closer.hidden = false;
   $('name').textContent = c.title; $('soon').hidden = seen; $('soon').textContent = 'This one isn’t hung up yet. Come back soon.';
   $('more').hidden = !c.link; if (c.link) [$('more').textContent, $('more').href] = c.link;

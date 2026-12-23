@@ -1,9 +1,10 @@
 // WHAT HANGS WHERE is in room/room.json (made by blender/). This file only holds the words, and who may see it.
 
-// Doodles and group photos stay off the public site until their owners have said yes.
-// When they have: set this to true and take "art/" out of .gitignore.
-const OPEN = false;
-export const showArt = OPEN || (['localhost', '127.0.0.1'].includes(location.hostname) && location.search !== '?public');      // add ?public to see what visitors see
+// Doodles and group photos are public since 24 Dec 2026, with their owners' OK.
+// Anything still waiting for a yes goes in this list AND in .gitignore, and shows as blank paper.
+const WAITING = ['m2'];
+const atHome = ['localhost', '127.0.0.1'].includes(location.hostname) && location.search !== '?public';      // add ?public to see what visitors see
+export const canShow = id => atHome || !WAITING.includes(id);
 
 const long = n => ({ title: `long paper ${n}`, files: [0, 1, 2, 3].map(i => `paper-${n}-${i}`) });
 export const words = {
@@ -14,5 +15,5 @@ export const words = {
 /** files for the close-up view: big ones where they exist */
 export const closeUp = id => {
   const w = words[id] || {}, hasBig = w.files || /^m(\d+|v1)$/.test(id);
-  return { title: w.title || '', link: w.link, ours: id === 'yours', files: id === 'yours' ? ['torn/yours.webp'] : (w.files || [id]).map(f => `art/${hasBig ? 'big/' : ''}${f}.webp`) };
+  return { title: w.title || '', link: w.link, files: id === 'yours' ? ['torn/yours.webp'] : (w.files || [id]).map(f => `art/${hasBig ? 'big/' : ''}${f}.webp`) };
 };
