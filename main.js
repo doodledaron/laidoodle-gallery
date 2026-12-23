@@ -495,7 +495,7 @@ async function hangJams() {
 function seen(id) { if (pointers.done(id)) try { localStorage.setItem(BEEN, JSON.stringify([...pointers.been])); } catch {} }
 
 /* ---------- 7 look closer (closer.js does the dragging and zooming) ---------- */
-const closer = $('closer'); let open = null;                // open: the picture you are holding
+const closer = $('closer'); let open = null, began = null;  // open: the picture you are holding. began: the one you walked up to
 view = makeCloser({ closer, frame: $('frame'), strip: $('strip'), map: $('map'), local, onNext: another, onClose: () => { open = null; playing = true; dirty = true; canvas.focus({ preventScroll: true }); } });
 const album = () => { const list = []; for (const m of art) { const { show, mine } = m.userData; if (show === 'yours' ? mine : !list.some(o => o.userData.show === show)) list.push(m); } return list; };
 const corner = new THREE.Vector3();
@@ -506,19 +506,15 @@ function onScreen(m) {                                      // where it hangs on
 }
 function openCloser(m, side = 0) {
   const { mine: own, jam, show: id, tile } = m.userData, c = jam || (own ? { title: 'yours', files: [own.toDataURL()] } : closeUp(id)), can = canShow(id), many = c.files.length > 1, at = side ? null : onScreen(m);
-  sounds.play('rustle'); letGo(); path = []; face = null; playing = false; open = m; closer.hidden = false; const spot = pointers.spots.find(s => s.shows?.includes(id)); if (spot) seen(spot.id);
+  sounds.play('rustle'); letGo(); path = []; face = null; playing = false; open = m; if (!side) began = m; closer.hidden = false; const spot = pointers.spots.find(s => s.shows?.includes(id)); if (spot) seen(spot.id);
   $('name').textContent = c.title; $('soon').hidden = can; $('soon').textContent = 'This one stays between the people who were there.';
   $('more').hidden = !c.link; if (c.link) { scrap.more(c.link[0]); $('more').href = c.link[1]; }
   $('tip').hidden = !can; $('tip').textContent = (many ? 'drag along the paper, ' : '') + (touch ? 'pinch or tap to zoom' : many ? 'click to zoom' : 'scroll or click to zoom');
   if (can) view.open({ files: c.files.map(f => f.includes('big/') ? [f.replace('big/', ''), f] : [f, null]), alt: c.title, tile, from: at, side }); else $('strip').replaceChildren();
   if (!side) $('back').focus({ preventScroll: true });
 }
-function another(d) { if (!open || view.closing) return; const all = album(), i = all.findIndex(m => m === open || m.userData.show === open.userData.show && !open.userData.mine), next = all[(i + d + all.length) % all.length]; openCloser(next, d); stand(next); }
-function stand(m) {                                         // you walked along with the pictures: when you close, you are in front of this one
-  const { mid, front, step } = m.userData; Object.assign(me, keepInside({ x: mid.x + front.x * step - front.z * .5, z: mid.z + front.z * step + front.x * .5 })); me.yaw = me.heading = Math.atan2(front.x, front.z); me.go = 0; speed.x = speed.z = 0;
-  me.pitch = Math.atan2(mid.y - AIM - .12, step + BEHIND); chosen = m; away = 99; dirty = true;
-}
-function closeCloser() { if (!closer.hidden && !view.closing) { sounds.play('picture-back'); camera.updateMatrixWorld(); view.close(open && onScreen(open)); } }
+function another(d) { if (!open || view.closing) return; const all = album(), i = all.findIndex(m => m === open || m.userData.show === open.userData.show && !open.userData.mine), next = all[(i + d + all.length) % all.length]; openCloser(next, d); }      // you stay where you are, however far you page
+function closeCloser() { if (!closer.hidden && !view.closing) { sounds.play('picture-back'); camera.updateMatrixWorld(); view.close(open && open.userData.show === began.userData.show ? onScreen(began) : null); } }
 closer.addEventListener('putback', closeCloser);
 closer.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.stopPropagation(); closeCloser(); } if ('+=-'.includes(e.key)) view.zoom(e.key === '-' ? 1 / 1.5 : 1.5);
