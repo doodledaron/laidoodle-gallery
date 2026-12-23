@@ -6,7 +6,8 @@ const ROUND = .28;
 const things = [
   [-1.4, -.2, .18, 3.7],                                               // partition
   [4, -.45, 6.75, 2.05], [.6, .5, .24, .24], [.6, -1.5, .24, .24], [7.4, -1.5, .24, .24],   // long table with its seats, lamps
-  [1.2, 3.2, 1.9, 1.1],                                                // drinks counter
+  [3.1, 2.87, 4.5, 1.86], [5.85, 2.83, .12, 1.8],                      // the drinks bar with its work bench, the slatted screen at its end
+  [-6.55, 2.43, .12, 1.4], [-8.35, 1.15, .4, .6],                      // the screen by the resting corner, someone's stretched legs
   [-9.7, -1.15, .6, 3.4], [-9.4, .95, .24, .24],                       // window seat, lamp
   [-9.83, 2.5, .34, 1.32], [-8, 2.35, 1.5, 1.5], [-6.45, 3.35, .5, .5], [-3.9, 3.52, 4.2, .46],   // books, round table, plant, low ledge
   ...[[235, 150], [330, 235], [225, 330], [330, 420], [560, 205], [715, 235], [590, 365], [735, 430]].map(([x, y]) => [x / 100 - 10, y / 100 - 3.75, .5, .5]),   // art stands, straight from the Figma plan
@@ -68,10 +69,15 @@ export function route(a, b) {
 export function clearView(p, d) {
   let t = 1;
   for (const [k, lo, hi] of [['x', -9.8, 9.62], ['y', .25, 3.0], ['z', -3.55, 3.55]]) { if (d[k] > 1e-6) t = Math.min(t, (hi - p[k]) / d[k]); if (d[k] < -1e-6) t = Math.min(t, (lo - p[k]) / d[k]); }
-  let a = 0, b = t;                                        // the partition, a little fatter than it is
-  for (const [k, lo, hi] of [['x', -1.65, -1.15], ['y', 0, 2.7], ['z', -2.2, 1.8]]) {
-    if (Math.abs(d[k]) < 1e-6) { if (p[k] < lo || p[k] > hi) return Math.max(.05, t); continue; }
-    const u = (lo - p[k]) / d[k], v = (hi - p[k]) / d[k]; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v));
+  for (const box of SCREENS) {
+    let a = 0, b = t, miss = false;
+    for (const [k, lo, hi] of box) {
+      if (Math.abs(d[k]) < 1e-6) { if (p[k] < lo || p[k] > hi) miss = true; continue; }
+      const u = (lo - p[k]) / d[k], v = (hi - p[k]) / d[k]; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v));
+    }
+    if (!miss && a < b) t = a;
   }
-  return Math.max(.05, a < b ? a : t);
+  return Math.max(.05, t);
 }
+// the partition and the two slatted screens, a little fatter than they are
+const SCREENS = [[-1.4, .25, -2.2, 1.8], [5.85, .16, 1.8, 3.8], [-6.55, .16, 1.6, 3.2]].map(([x, r, z0, z1]) => [['x', x - r, x + r], ['y', 0, 2.7], ['z', z0, z1]]);

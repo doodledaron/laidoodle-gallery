@@ -61,8 +61,7 @@ tp('t-blue','back',2.35,2.55,1.15,.05); tp('t-pink2','back',4.6,2.4,1.5,-.04); t
 tp('t-scrap','partR',.35,1.5,2.9,.02); tp('t-pink','partR',1.55,2.12,.62,-.06); tp('t-blue2','partR',-1.2,.72,.72,.05); tp('t-scrap2','partR',-.75,.55,.6,-.08)
 tp('t-blue','left',-1.55,1.95,1.05,-.05); tp('t-pink','left',-3.05,1.6,.85,.07); tp('t-mark','left',-2.3,1.9,1.2,.03)
 tp('t-pink2','back',-8.6,2.55,1.3,.05); tp('t-scrap','back',-7.7,2.55,1.2,-.03); tp('t-blue2','back',-2.6,2.5,.5,.08); tp('t-tang','back',-2.2,2.3,.3,-.1)
-tp('t-scrap','front',-4.6,1.95,1.7,.03); tp('t-blue','front',-3.3,2.1,1.0,-.05); tp('t-pink','front',-5.7,1.7,.7,.08)
-tp('t-scrap','right',1.2,1.5,2.7,.02); tp('t-blue','right',-1.5,1.05,1.15,-.05); tp('t-pink','right',2.7,2.1,.8,.06)
+_lay[0]+=2; tp('t-scrap','right',1.2,1.5,2.7,.02); tp('t-blue','right',-1.5,1.05,1.15,-.05); tp('t-pink','right',2.7,2.1,.8,.06)
 # scribble table
 TX,TY,TL,TW,TH=4.0,.45,5.6,1.1,.74
 box((TX,TY,TH-.02),(TL,TW,.04),ply,.006)
@@ -70,7 +69,6 @@ for sx in (-1,0,1):
     for sy in (-1,1): box((TX+sx*(TL/2-.25),TY+sy*(TW/2-.12),(TH-.04)/2),(.07,.07,TH-.04),dk,.004)
     box((TX+sx*(TL/2-.25),TY,TH-.1),(.05,TW-.2,.08),dk,.004)
 box((TX,TY,TH+.002),(5.2,.8,.003),sheet,0)
-for i,(px,py,a,m) in enumerate([(3.1,.2,.4,marker),(3.25,.16,.7,pink),(5.0,.75,2.6,dark),(5.6,.1,.2,tang)]): pen(px,py,TH,a,m)
 mug(2.4,.82,TH,stone); mug(6.2,.05,TH,stone)
 def stool(x,y,h=.45):
     cyl((x,y,h),.17,.04,dk,.012)
@@ -83,9 +81,20 @@ def chair(x,y,rz):
     for sx in (-1,1): rod(w(sx*.17,.17,.44),w(sx*.19,.2,0),.016,dk); rod(w(sx*.19,-.24,0),w(sx*.18,-.18,.45),.016,dk); rod(w(sx*.18,-.18,.45),w(sx*.19,-.27,.86),.016,dk)
     for z,yy in ((.8,-.255),(.66,-.23)): box(w(0,yy,z),(.38,.018,.085),dk,.008,rz)
 chair(.92,.45,-math.pi/2); chair(7.08,.45,math.pi/2)
-def lampat(x,y,h=1.35):
-    cyl((x,y,.012),.12,.024,black); rod((x,y,0),(x,y,h),.01,black); ball((x,y,h),.17,lampm,(1,1,.9)); L=D.lights.new('l','POINT'); L.energy=22; L.color=(1,.8,.56); L.shadow_soft_size=.17; o=D.objects.new('l',L); sc.collection.objects.link(o); o.location=(x,y,h-.25)
+def light(kind,at,e,col,**k):
+    L=D.lights.new('l',kind); L.energy=e; L.color=col; [setattr(L,a,v) for a,v in k.items() if a!='to']; o=D.objects.new('l',L); sc.collection.objects.link(o); o.location=at
+    if 'to' in k: o.rotation_euler=(V(k['to'])-V(at)).to_track_quat('-Z','Y').to_euler()
+WARM=(1,.60,.30)
+def lampat(x,y,h=1.35):                     # a paper globe on a stand. it really lights what is around it
+    cyl((x,y,.012),.12,.024,black); rod((x,y,0),(x,y,h-.1),.01,black); o=ball((x,y,h),.17,lampm,(1,1,.9)); o.visible_shadow=False; light('POINT',(x,y,h),68,WARM,shadow_soft_size=.16)
 lampat(.6,-.5); lampat(.6,1.5); lampat(7.4,1.5); lampat(-9.4,-.95,1.2)
+def pendant(x,y,h=2.2):                     # a small black shade over the bar
+    rod((x,y,h+.1),(x,y,H),.005,black); cyl((x,y,h),.13,.16,black,r2=.035,v=24); cyl((x,y,h-.083),.105,.006,lampm); light('SPOT',(x,y,h-.1),70,WARM,shadow_soft_size=.08,spot_size=2.2,spot_blend=.7,to=(x,y,0))
+for x in (1.9,3.1,4.3): pendant(x,-2.2)
+def spot(x,y,to,e=95):                      # a gallery spotlight on the ceiling
+    a=V((x,y,3.06)); d=(V(to)-a).normalized(); rod(a+V((0,0,.06)),(x,y,H),.012,black); rod(a-d*.07,a+d*.07,.042,black); o=cyl(a+d*.073,.034,.004,lampm,v=12); o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); light('SPOT',tuple(a+d*.09),e,(1,.82,.62),shadow_soft_size=.04,spot_size=1.05,spot_blend=.8,to=to)
+for x in (-8.7,-6.1,-4.6,-2.4,1.0,2.4,4.6,7.6): spot(x,Y-1.25,(x,Y,1.45))
+for y in (2.2,.5,-1.2): spot(X-1.35,y,(X,y,1.6),82)
 # window seat, shelf, floor corner
 box((-X+.28,1.15,.2),(.56,3.4,.4),lime,.004); box((-X+.29,1.15,.42),(.58,3.4,.04),ply,.006); soft((-X+.29,1.15,.48),(.52,3.2,.08),linen); soft((-X+.17,2.5,.71),(.15,.42,.4),blue_f,rz=.15); 
 RX,RY=-8,-2.35; cyl((RX,RY,.008),1.2,.016,linen,.004,v=64); cyl((RX,RY,.29),.45,.04,dk,.012,v=64)
@@ -103,7 +112,7 @@ for z in (.04,.465):
         w=random.uniform(.018,.045); h=random.uniform(.2,.31); box((-X+.19,y+w/2,z+h/2),(.2,w*.94,h),random.choice([linen,sheet,stone,moss,clay,sheet]),.002); y+=w
 plant(-6.45,-3.35,0,1.0,11,stone)
 
-pine=mat('pine','#d8b98e',.55,bump=14)
+pine=mat('pine','#cfae80',.55,bump=14)
 def easel(x,y,ang,zl,top,img,h):
     """wooden H easel. ang: where it faces, zl: ledge height, top: mast height, h: picture height"""
     q=picsize(img)[1]; f=V((math.cos(ang),math.sin(ang),0)); r_=V((-f.y,f.x,0)); w=lambda a,b,z,z0=0:V((x,y,z0+z))+r_*a+f*b
@@ -133,9 +142,16 @@ for i,(img,w_,h) in enumerate((('m1',.96,.72),('m15',.69,.92),('m2',.69,.92),('m
     box((X-.25,y,1.97-h/2),(.006,w_+.05,h+.05),sheet,0); pic(img+'.png',(X-.2545,y,1.97-h/2),w_,h,(-1,0,0),show=img)
     for k in (-.35,.35): box((X-.25,y+k*w_,2.0),(.016,.014,.06),dk,0)
     pic('c-'+img+'.png',(X-.26-.002*i,y,1.97-h-.12),.72,.72*340/950,(-1,0,0),tilt=(.03,-.04,.025,-.03,.04)[i],alpha=True,rough=.9)
-# small drinks counter
-cx,cy=1.2,-2.93; box((cx,cy,.48),(1.8,.5,.96),lime,.01); box((cx,cy,.98),(1.9,.6,.04),dk,.008)
-for i in range(3): mug(cx-.6+i*.13,cy+.05,1.0,[stone,pink,stone][i],False)
-cyl((cx+.45,cy,1.1),.09,.2,black,.02,r2=.075); cyl((cx+.45,cy,1.215),.05,.03,black)
-
+# the long drinks bar, and a work bench behind it against the window. machines are drawn live (bar.js); here they only cast shadows
+BX=3.1; box((BX,-2.24,.49),(4.3,.5,.98),dk,0); box((BX,-2.22,1.02),(4.5,.62,.05),stone,.008); box((BX,-2.24,.03),(4.32,.52,.06),black,0)
+for i in range(53): box((BX-2.14+i*4.28/52,-1.98,.53),(.056,.024,.92),oakw,0)
+for i in range(6):
+    for k in (-1,1): box((BX+k*2.158,-2.02-i*.085,.53),(.02,.056,.92),oakw,0)
+box((BX,-3.46,.44),(4.3,.48,.84),oakd,0); box((BX,-3.46,.89),(4.36,.52,.05),stone,.006)
+for i in range(1,5): box((BX-2.15+i*.86,-3.218,.46),(.008,.006,.8),black,0)
+for i in range(3): mug(1.15+i*.125,-2.3,1.045,[stone,pink,stone][i],False)
+cyl((4.95,-2.25,1.052),.13,.014,oakw,.003); 
+for a in (0,1.6,3.1,4.6): ball((4.95+.055*math.cos(a),-2.25+.055*math.sin(a),1.085),.045,mat('bun','#b0733a',.6),(1.35,.85,.55))
 THINGS=[o for o in D.objects if o.name not in _before and o.type=='MESH' and o not in [a for a,_ in ART]]
+# shadow stand-ins for the machines: x, y, z, size
+for x,y,z,a,b,c in ((4.35,-3.46,.915,.8,.4,.46),(3.62,-3.46,.915,.17,.22,.42),(1.62,-3.5,.915,.5,.12,.42)): box((x,y,z+c/2),(a,b,c),mat('ghost-m','#8e8f90',.6),0)

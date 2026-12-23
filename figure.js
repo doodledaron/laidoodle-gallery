@@ -37,8 +37,18 @@ export function makeFigure(color = BLUE, has = []) {
     armL.b.add(eye);
   }
 
+  /** down on a cushion or the window seat. rest: { how: 'hug' | 'lean' | 'lounge', y: height of the seat } */
+  function resting({ how, y }, { wave = 0, nod = 0, t = 0 }) {
+    const breath = Math.sin(t * 1.3) * .012, back = { hug: -.1, lean: .42, lounge: .62 }[how] + breath, leg = (l, thigh, knee, z) => { l.a.rotation.set(thigh - back, 0, z); l.b.rotation.x = knee; }, arm = (a, x, z, bx, bz) => { a.a.rotation.set(x - back, 0, z); a.b.rotation.set(bx, 0, bz); };
+    body.rotation.x = back; body.position.set(0, y - HIP * Math.cos(back), -HIP * Math.sin(back));
+    if (how === 'hug') { leg(legL, 2.15, -1.8, -.12); leg(legR, 2.15, -1.8, .12); arm(armL, 1.0, -.25, .55, .5); arm(armR, 1.0, .25, .55, -.5); }
+    else { leg(legL, 1.6, -.08, -.1); leg(legR, 2.1, -1.65, .14); if (how === 'lean') { arm(armL, -.75, -.3, 0, 0); arm(armR, -.75, .3, 0, 0); } else { arm(armL, .75, -.2, .8, .4); arm(armR, .75, .2, .8, -.4); } }
+    if (wave) { armR.a.rotation.x += (0 - armR.a.rotation.x) * wave; armR.a.rotation.z += (2.35 - armR.a.rotation.z) * wave; armR.b.rotation.z += (.3 + .5 * Math.sin(t * 10) - armR.b.rotation.z) * wave; }
+    head.rotation.x = 0; head.position.y = HEAD - .045 * nod - .008 * Math.sin(t * 1.3);
+  }
+
   /** heading: which way it faces. steps: how far through a pair of steps (0 to 2π). go: 0 standing, 1 walking. camYaw: the head always shows its round side.
-      doing: { sit, draw, busy (is the pen moving), wave, hold, talk, nod, carry, sip (a cup in the right hand), pour, pull (how high), wipe } each 0 to 1, and t, the time in seconds */
+      doing: { sit, draw, busy (is the pen moving), wave, hold, talk, nod, carry, sip (a cup in the right hand), pour, pull (how high), wipe, work (both hands on a machine) } each 0 to 1, and t, the time in seconds */
   return { root, right, left, pose(heading, steps, go, camYaw, doing) {
     root.rotation.y = heading; head.rotation.set(0, camYaw - heading, 0); head.position.y = HEAD;
     const s = Math.sin(steps), c = Math.cos(steps), bend = (v, k) => -k * Math.max(0, v);
@@ -46,9 +56,10 @@ export function makeFigure(color = BLUE, has = []) {
     legR.a.rotation.set(-s * .52 * go, 0, .09); legR.b.rotation.x = bend(-c, .85) * go;
     armL.a.rotation.set(-s * .5 * go, 0, -.42 + .12 * go); armL.b.rotation.set(.12 + .4 * go, 0, .16);
     armR.a.rotation.set(s * .5 * go, 0, .42 - .12 * go); armR.b.rotation.set(.12 + .4 * go, 0, -.16);
-    body.position.y = -.028 * go * Math.abs(s) + .006; body.rotation.x = -.05 * go;
+    body.position.z = 0; body.position.y = -.028 * go * Math.abs(s) + .006; body.rotation.x = -.05 * go;
     if (!doing) return;
-    const { sit = 0, draw = 0, busy = 1, wave = 0, hold = 0, talk = 0, nod = 0, carry = 0, sip = 0, pour = 0, pull = 0, wipe = 0, t = 0 } = doing;
+    if (doing.rest) return resting(doing.rest, doing);
+    const { sit = 0, work = 0, draw = 0, busy = 1, wave = 0, hold = 0, talk = 0, nod = 0, carry = 0, sip = 0, pour = 0, pull = 0, wipe = 0, t = 0 } = doing;
     const mix = (joint, x, z, k) => { joint.rotation.x += (x - joint.rotation.x) * k; joint.rotation.z += (z - joint.rotation.z) * k; };
     if (sit) { body.position.y -= .24 * sit; for (const [l, z] of [[legL, -.2], [legR, .2]]) { mix(l.a, 1.32, z, sit); mix(l.b, -1.3, 0, sit); } }
     if (talk) { mix(armR.a, .5 + .2 * Math.sin(t * 3.1), .55 + .12 * Math.sin(t * 2.3), talk); mix(armR.b, .9 + .35 * Math.sin(t * 4.3), 0, talk); }
@@ -56,6 +67,7 @@ export function makeFigure(color = BLUE, has = []) {
     if (draw) { mix(armL.a, .95, -.28, draw); mix(armL.b, .76, .3, draw); mix(armR.a, .97 + .05 * busy * Math.sin(q * 2.4), .1 + .13 * busy * Math.sin(q * 1.7), draw); mix(armR.b, .74 + .07 * busy * Math.sin(q * 3.1), -.1, draw); }
     if (hold) { mix(armL.a, 0, -2.4, hold); mix(armL.b, 0, .25 + .05 * Math.sin(t * 2), hold); }
     if (wipe) { mix(armR.a, 1.15, .3 * Math.sin(t * 3), wipe); mix(armR.b, .25, .35 * Math.sin(t * 3), wipe); }
+    if (work) { mix(armL.a, 1.25, -.1, work); mix(armL.b, .3, .1, work); mix(armR.a, 1.3 + .16 * Math.sin(t * 2.1), .12 + .12 * Math.sin(t * 1.3), work); mix(armR.b, .35 + .2 * Math.sin(t * 2.1 + 1), -.1, work); }
     if (carry) { mix(armR.a, .3, .5, carry); mix(armR.b, 1.35, -.1, carry); if (sip) { mix(armR.a, 1.0, .12, sip); mix(armR.b, 1.85, -.05, sip); } }
     if (pour) { mix(armL.a, 1.0, 0, pour); mix(armL.b, .75, .06, pour); mix(armR.a, 1.55 + 1.1 * pull, 0, pour); mix(armR.b, .3, -.06, pour); }
     if (wave) { mix(armR.a, 0, 2.35, wave); mix(armR.b, 0, .3 + .5 * Math.sin(t * 10), wave); }

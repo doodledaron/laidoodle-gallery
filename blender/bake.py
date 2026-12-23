@@ -1,5 +1,5 @@
 # THE ROOM, modelled in metres, and its light painted into pictures.
-# usage (python with bpy 5): bake.py <samples> <size> floor|walls|things|art|outside     then: pack.py
+# usage (python with bpy 5): bake.py <samples> <size> look|floor|walls|things|art     then: pack.py
 import bpy, sys, math, random
 from mathutils import Vector as V, Matrix
 R=__file__.rsplit('/',1)[0]+'/'; T=R+'tex/'
@@ -100,38 +100,56 @@ def noisy(name,cols,scale,rough,bump=.05):
     r=n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.3; r.color_ramp.elements[1].position=.72; r.color_ramp.elements[0].color=srgb(cols[0]); r.color_ramp.elements[1].color=srgb(cols[1]); l.new(x.outputs[0],r.inputs[0]); l.new(r.outputs[0],b.inputs['Base Color'])
     bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=bump; l.new(x.outputs[0],bp.inputs['Height']); l.new(bp.outputs[0],b.inputs['Normal']); mats[name]=m; return m
 conc=noisy('conc',('#96918a','#aca69c'),.8,.27); lime=noisy('lime',('#e4ded2','#f1ece2'),.9,.92,.12); ceil=mat('ceil','#efebe3',.9)
-ply=mat('ply','#cdb189',.5,bump=8); dk=mat('dk','#4a3223',.45,bump=20); steel=mat('steel','#a9a7a2',.3,metal=1); black=mat('black','#1d1c1b',.45)
+ply=mat('ply','#c9a77b',.5,bump=8); dk=mat('dk','#4a3223',.45,bump=20); steel=mat('steel','#a9a7a2',.3,metal=1); black=mat('black','#1d1c1b',.45)
 linen=mat('linen','#ddd3c0',.95,bump=250); moss=mat('moss','#7b7d63',.95,bump=250); clay=mat('clay','#a9745a',.95,bump=250); sheet=mat('sheet','#f7f2e6',.85); stone=mat('stone','#8d887e',.7,bump=60)
 glow=mat('glow','#f4f6f5',1,emit=2.6); lampm=mat('lampm','#ffe2b8',.8,emit=3)
 X,Y=W/2,DP/2
-box((0,0,-.05),(W,DP,.1),conc,0); box((0,Y+.1,H/2),(W+.4,.2,H),lime,0); box((X+.1,0,H/2),(.2,DP,H),lime,0); box((0,0,H+.05),(W+.4,DP+.4,.1),ceil,0)
-def winwall(axis,at,lo,hi,z0,z1,a0,a1,panes):          # a wall with one black-framed window
+# finishes: a different one on each wall, so the parts of the room read apart
+micro=mat('micro','#928a80',.9); sand=mat('sand','#f0e4cf',.9); oakw=mat('oakw','#c69a6a',.5); oakd=mat('oakd','#8a6543',.5); gapm=mat('gapm','#2a211a',.9)
+box((0,0,-.05),(W,DP,.1),conc,0); box((0,0,H+.05),(W+.4,DP+.4,.1),ceil,0)
+RAIL=2.96
+# long-paper wall: grey trowelled plaster under an oak rail, with an oak panel between the two papers
+box((0,Y+.1,RAIL/2),(W+.4,.2,RAIL),micro,0); box((0,Y+.1,(RAIL+H)/2),(W+.4,.2,H-RAIL),ceil,0); box((0,Y-.02,RAIL+.05),(W,.04,.11),oakd,0)
+for x in (-1.62,-.18): box((x,Y-.018,RAIL/2),(.07,.036,RAIL),oakd,0)
+for k in range(2): box((-1.24+k*.68,Y-.008,RAIL/2),(.674,.016,RAIL),oakw,0)
+box((-.9,Y-.004,RAIL/2),(1.37,.008,RAIL),gapm,0)
+# memory wall: oak panels, floor to rail
+box((X+.1,0,RAIL/2),(.2,DP,RAIL),ceil,0); box((X+.1,0,(RAIL+H)/2),(.2,DP,H-RAIL),ceil,0); box((X-.004,0,RAIL/2),(.008,DP,RAIL),gapm,0); box((X-.02,0,RAIL+.05),(.04,DP-.08,.11),oakd,0)
+n=8
+for k in range(n): w=DP/n; box((X-.009,-Y+w*(k+.5),RAIL/2),(.018,w-.007,RAIL),oakw,0)
+def winwall(axis,at,lo,hi,windows):          # a wall with full-length, black-framed windows: [from, to, bottom, top, panes]
     def b(a,b_,z,zz,m,t=.2):
         if b_-a<=0 or zz-z<=0: return
         c=((a+b_)/2,at,(z+zz)/2) if axis=='x' else (at,(a+b_)/2,(z+zz)/2); s=(b_-a,t,zz-z) if axis=='x' else (t,b_-a,zz-z); box(c,s,m,0)
-    b(lo,a0,0,H,lime); b(a1,hi,0,H,lime); b(a0,a1,0,z0,lime); b(a0,a1,z1,H,lime)
-    for i in range(panes+1): p=a0+(a1-a0)*i/panes; b(p-.028,p+.028,z0,z1,black,.07)
-    for z in (z0,z1): b(a0,a1,z-.03,z+.03,black,.07)
-winwall('x',-Y-.1,-X-.2,X+.2,1.35,2.55,-.5,6.5,9)
-winwall('y',-X-.1,-Y,Y,.55,2.8,-.55,2.85,4)
+    p0=lo
+    for a0,a1,z0,z1,panes in windows:
+        b(p0,a0,0,H,sand); b(a0,a1,-.02,z0,stone); b(a0,a1,z1,H,sand); p0=a1
+        for i in range(panes+1): p=a0+(a1-a0)*i/panes; b(p-.024,p+.024,z0,z1,black,.08)
+        for z in (z0+.03,2.36,z1-.03): b(a0,a1,z-.024,z+.024,black,.08)
+    b(p0,hi,0,H,sand)
+WIN=[(-6.6,-1.75,.03,3.05,4),(-1.05,7.35,.03,3.05,7)]; WINL=(-.75,3.35,.03,3.05,4)
+winwall('x',-Y-.1,-X-.2,X+.2,WIN); winwall('y',-X-.1,-Y,Y,[WINL])
 for x in (-7,-3.6,-.2,3.2,6.6): box((x,0,H-.14),(.26,DP,.28),ceil,.004)      # painted concrete beams
-box((3,-Y-.9,2),(9,.02,3.2),glow,0)
-# the partition: stops short of the ceiling, gap at both ends
+# the partition: oak at both ends, plaster in the middle. it stops short of the ceiling, with a gap at both ends
 PX=-1.4; PY0,PY1=-1.65,2.05
-box((PX,(PY0+PY1)/2,1.3),(.18,PY1-PY0,2.6),lime,.004)
-
-box((8.45,-Y+.03,1.05),(1.0,.05,2.1),dk,0); box((8.05,-Y+.09,1.02),(.03,.08,.03),black,0)
+box((PX,(PY0+PY1)/2,1.29),(.15,PY1-PY0-.02,2.56),gapm,0)
+for a,b_,m in ((PY0,-1.12,oakw),(-1.113,-.58,oakw),(-.573,.4,sand),(.407,1.38,sand),(1.387,2.05,oakw)): box((PX,(a+b_)/2,1.29),(.18,b_-a,2.58),m,0)
+box((PX,(PY0+PY1)/2,2.6),(.21,PY1-PY0+.03,.05),oakd,.004)
+# slatted oak screens: one at the end of the bar, one by the resting corner
+for sx,y0_,y1_ in ((5.85,-3.7,-1.95),(-6.55,-3.1,-1.75)):
+    k=round((y1_-y0_)/.115); box((sx,(y0_+y1_)/2,.03),(.1,y1_-y0_,.06),oakd,0); box((sx,(y0_+y1_)/2,2.62),(.1,y1_-y0_,.06),oakd,0)
+    for i in range(k+1): box((sx,y0_+.03+(y1_-y0_-.06)*i/k,1.325),(.085,.036,2.55),oakw,0)
+box((8.45,-Y+.03,1.05),(1.0,.05,2.1),oakw,0); box((8.45,-Y+.02,2.13),(1.12,.05,.06),oakd,0)
+for k in (-1,1): box((8.45+k*.53,-Y+.02,1.06),(.06,.05,2.14),oakd,0)
+box((8.05,-Y+.09,1.02),(.03,.08,.03),black,0)
 SHELL=[o for o in D.objects if o.type=='MESH' and o.data.materials[0].name!='glow']
 import os; exec(compile(open(R+'furniture.py').read(),'furniture.py','exec'))
-g1,g2=mat('tree1','#7f9a70',.9),mat('tree2','#64805a',.9)
-for i in range(40): ball((-14-random.random()*3,-4+random.random()*10,random.uniform(-.6,1.9)),random.uniform(.5,1.1),random.choice([g1,g2]))
-for o in [o for o in D.objects if o.data and getattr(o.data,'materials',None) and o.data.materials[0] in (g1,g2)]:
-    x=o.modifiers.new('s','SUBSURF'); x.levels=x.render_levels=2; tx=D.textures.get('lf') or D.textures.new('lf','CLOUDS'); tx.noise_scale=.16; x=o.modifiers.new('d','DISPLACE'); x.texture=tx; x.strength=.75; x.texture_coords='GLOBAL'
+box((0,0,-.3),(90,90,.3),mat('ghost-road','#77766f',.9),0); box((0,-22,4),(90,1,8),mat('ghost-shops','#b5b0a4',.9),0)      # the street, only for the light it sends back
 # ---- soft overcast light through the windows
-world=D.worlds.new('w'); sc.world=world; world.use_nodes=True; bg=world.node_tree.nodes['Background']; bg.inputs[0].default_value=(.9,.94,1,1); bg.inputs[1].default_value=1.6
+world=D.worlds.new('w'); sc.world=world; world.use_nodes=True; bg=world.node_tree.nodes['Background']; bg.inputs[0].default_value=(.9,.94,1,1); bg.inputs[1].default_value=1.0
 def area(loc,d,sx,sy,e,col=(1,.97,.93)):
     L=D.lights.new('a','AREA'); L.energy=e; L.color=col; L.shape='RECTANGLE'; L.size=sx; L.size_y=sy; o=D.objects.new('a',L); sc.collection.objects.link(o); o.location=loc; o.rotation_euler=V(d).to_track_quat('-Z','Z').to_euler(); o.visible_camera=False; o.visible_glossy=abs(d[2])<.9
-area((3,-Y-.3,1.95),(0,1,-.25),7,1.2,330); area((-X-.3,1.15,1.7),(1,0,-.12),3.4,2.2,260); area((-5,0,H-.32),(0,0,-1),8,5,45); area((4.5,0,H-.32),(0,0,-1),9,5,55)
+area((-4.2,-Y-.28,1.6),(0,1,-.3),4.7,2.8,185); area((3.15,-Y-.28,1.6),(0,1,-.3),8.2,2.8,310); area((-X-.28,1.3,1.6),(1,0,-.2),4,2.8,180); area((-5,0,H-.32),(0,0,-1),8,5,20); area((4.5,0,H-.32),(0,0,-1),9,5,26)
 sc.render.engine='CYCLES'; cy=sc.cycles; p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='METAL'; p.get_devices()
 for d in p.devices: d.use=d.type=='METAL'
 cy.device='GPU'; cy.samples=samples; cy.use_adaptive_sampling=True; cy.adaptive_threshold=.02; cy.use_denoising=True; cy.max_bounces=7; cy.sample_clamp_indirect=4; sc.render.use_persistent_data=True
@@ -144,20 +162,29 @@ sc.view_settings.use_white_balance=True; sc.view_settings.white_balance_temperat
 
 import json,time
 t0=time.time(); OUT=R+'bake/'
-is_out=lambda o:o.data.materials[0].name in ('glow','tree1','tree2')
 import os; os.makedirs(OUT,exist_ok=True)
 def save(img,name):
     sc.render.image_settings.file_format='PNG'; img.save_render(OUT+name+'.png',scene=sc); print('SAVED',name,round(time.time()-t0,1),'s')
-if part=='outside':                         # what you see through the big window: trees, painted onto one flat picture
-    cam=D.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale=9; co=D.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co; co.location=(-10.5,1.15,1.7); co.rotation_euler=(math.pi/2,0,math.pi/2)
-    sc.render.resolution_x,sc.render.resolution_y=size,size*5//9; sc.render.filepath=OUT+'outside.png'; bpy.ops.render.render(write_still=True); print('SAVED outside'); raise SystemExit
+if part=='look':                            # quick check from a few places, before painting any light
+    for k,(at,to) in enumerate([((8.6,1.9,1.9),(2,-2.2,1.1)),((-.6,-1.6,1.9),(8,2.2,1.2)),((-2.2,2.6,1.9),(-8.5,-2.4,.9))]):
+        c=D.cameras.new('c'); c.lens=22; c.clip_start=.05; o=D.objects.new('c',c); sc.collection.objects.link(o); o.location=at; o.rotation_euler=(V(to)-V(at)).to_track_quat('-Z','Y').to_euler(); sc.camera=o
+        sc.render.resolution_x,sc.render.resolution_y=size,size*9//16; sc.render.filepath=OUT+f'look{k}.png'; bpy.ops.render.render(write_still=True)
+    raise SystemExit
+KIND={'oakw':1,'oakd':1,'ply':1,'pine':1,'oak':1,'dk':2,'micro':3,'sand':4,'lime':4,'stone':5,'ceil':6}; kinds=[]
+def grain(o,mw=None):                       # where the wood grain runs: along the longest side of each piece, in metres
+    m=o.data; k=KIND.get(m.materials[0].name,0); u=m.uv_layers.new(name='wood'); f=m.attributes.new('kind','INT','FACE')
+    P=[v.co for v in m.vertices]; e=[max(p[i] for p in P)-min(p[i] for p in P) for i in range(3)]; L=max(range(3),key=lambda i:e[i]); r_=random.Random(len(kinds)); kinds.append(k); ox,oy=r_.random()*1.2,r_.random()*2.4
+    for q in m.polygons:
+        f.data[q.index].value=k; n=max(range(3),key=lambda i:abs(q.normal[i])); v=L if L!=n else (n+1)%3; w=3-n-v
+        for li in q.loop_indices: p=P[m.loops[li].vertex_index]; u.data[li].uv=(p[w]+ox,p[v]+oy) if k in (1,2) else (0,0)
 shell=SHELL
 for o in shell:
     o.modifiers.clear(); o.data=o.data.copy()
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+[grain(o) for o in shell]
 boxes=[(o,[min(v.co[k] for v in o.data.vertices) for k in range(3)],[max(v.co[k] for v in o.data.vertices) for k in range(3)]) for o in shell]
 import bmesh
-def opening(p): return (p.y<-Y and -.5<=p.x<=6.5 and 1.34<p.z<2.56) or (p.x<-X and -.55<=p.y<=2.85 and .54<p.z<2.81)   # the depth of the window holes
+def opening(p): return any(p.y<-Y and a-.01<=p.x<=b+.01 and z0-.02<p.z<z1+.02 for a,b,z0,z1,_ in WIN) or (p.x<-X and WINL[0]-.01<=p.y<=WINL[1]+.01 and WINL[2]-.02<p.z<WINL[3]+.02)   # the depth of the window holes
 for o in shell:                              # throw away faces nobody can ever see
     bm=bmesh.new(); bm.from_mesh(o.data); dead=[]; bar=o.data.materials[0].name=='black'
     for co,no in (((X,0,0),(1,0,0)),((-X,0,0),(1,0,0)),((0,Y,0),(0,1,0)),((0,-Y,0),(0,1,0))): bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no)
@@ -169,9 +196,9 @@ for o in shell:                              # throw away faces nobody can ever 
     bmesh.ops.delete(bm,geom=dead,context='FACES'); bm.to_mesh(o.data); bm.free()
 floor=shell[0]; rest=[o for o in shell[1:] if len(o.data.polygons)]
 bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in rest]; bpy.context.view_layer.objects.active=rest[0]; bpy.ops.object.join(); room=bpy.context.object
-def join(obs):
-    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active=obs[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); return bpy.context.object
-things=join(THINGS); bm=bmesh.new(); bm.from_mesh(things.data)                 # drop faces that touch the floor or a wall
+def join(obs,woody=False):
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active=obs[0]; bpy.ops.object.convert(target='MESH'); [grain(o) for o in obs if woody]; bpy.ops.object.join(); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); return bpy.context.object
+things=join(THINGS,True); bm=bmesh.new(); bm.from_mesh(things.data)                 # drop faces that touch the floor or a wall
 bmesh.ops.delete(bm,geom=[f for f in bm.faces for p in [f.calc_center_median()] if (f.normal.z<-.9 and p.z<.03) or abs(p.x)>X-.004 or abs(p.y)>Y-.004],context='FACES'); bm.to_mesh(things.data); bm.free(); things.data.set_sharp_from_angle(angle=.75)
 if part=='art':                                                              # only the light that falls on each picture, in an 8 x 8 grid
     out_=[]; white=D.materials.new('w8'); white.use_nodes=True; white.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.8,.8,1); white.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=1
@@ -187,8 +214,8 @@ else:
     tgt={'floor':floor,'walls':room,'things':things}[part]
 bpy.ops.object.select_all(action='DESELECT'); tgt.select_set(True); bpy.context.view_layer.objects.active=tgt
 if part!='art':
-    while tgt.data.uv_layers: tgt.data.uv_layers.remove(tgt.data.uv_layers[0])
-    tgt.data.uv_layers.new(name='bake')
+    for n_ in [l.name for l in tgt.data.uv_layers if l.name!='wood']: tgt.data.uv_layers.remove(tgt.data.uv_layers[n_])
+    tgt.data.uv_layers.new(name='bake'); tgt.data.uv_layers.active=tgt.data.uv_layers['bake']
 uv=tgt.data.uv_layers['bake']
 if part=='floor':
     for l in tgt.data.loops: v=tgt.data.vertices[l.vertex_index].co; uv.data[l.index].uv=((v.x+X)/W,(v.y+Y)/DP)
@@ -197,10 +224,10 @@ elif part=='art': w_=h_=size
 else:
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.0,island_margin=.003 if part=='walls' else .0012,area_weight=0,correct_aspect=True,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); w_=h_=size
 # the shape is saved before baking, so the picture and the shape always match
-m=tgt.data; m.calc_loop_triangles(); uv=m.uv_layers['bake']; pos=[];uvs=[]
+m=tgt.data; m.calc_loop_triangles(); uv=m.uv_layers['bake']; pos=[];uvs=[]; wuv=[]; kd=[]; W2=m.uv_layers.get('wood'); K=m.attributes.get('kind')
 for tr in m.loop_triangles:
-    for li in tr.loops: v=m.vertices[m.loops[li].vertex_index].co; pos+=[round(v.x,3),round(v.z,3),round(-v.y,3)]; u=uv.data[li].uv; uvs+=[round(u[0],5),round(u[1],5)]
-json.dump(dict(pos=pos,uv=uvs),open(OUT+part+'.json','w'),separators=(',',':')); print('TRIS',part,len(pos)//9)
+    for li in tr.loops: v=m.vertices[m.loops[li].vertex_index].co; pos+=[round(v.x,3),round(v.z,3),round(-v.y,3)]; u=uv.data[li].uv; uvs+=[round(u[0],5),round(u[1],5)]; w2=W2.data[li].uv if W2 else (0,0); wuv+=[round(w2[0],3),round(w2[1],3)]; kd.append(K.data[tr.polygon_index].value if K else 0)
+json.dump(dict(pos=pos,uv=uvs,wood=wuv,kind=kd),open(OUT+part+'.json','w'),separators=(',',':')); print('TRIS',part,len(pos)//9)
 img=D.images.new('bake',w_,h_,float_buffer=True,alpha=False)
 for m in tgt.data.materials:
     n=m.node_tree.nodes; t=n.new('ShaderNodeTexImage'); t.image=img; n.active=t; t.select=True

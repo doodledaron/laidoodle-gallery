@@ -1,5 +1,5 @@
 // THE PEOPLE. New laidoodle stick figures, never anyone's doodle. At most five at the long table:
-// (and a barista behind the drinks counter)
+// (plus two baristas behind the bar, and three doodlers resting in the corner of the art space)
 // two introverts who never leave their seats, and up to three doodlers who mingle, drop in to draw, then wander off. The host goes round saying hi.
 import * as THREE from './vendor/three.module.min.js';
 import { reflects } from './surfaces.js';
@@ -17,6 +17,7 @@ const LINES = {
   host: ['hi! so glad you came', 'we draw badly, together', 'have you seen the long papers?', 'take your time, stay as long as you like'],
   doodler: ['it was meant to be a cat', 'I have no plan at all', 'the wobbly lines are the best ones', 'I only came to draw one star'],
   barista: ['hello! thirsty?', 'the kopi is good today', 'have a look around, then come say hi'],
+  rester: ['shh, resting my drawing hand', 'five more minutes', 'this corner is the best one', 'come, sit. no rush'],
   moving: ['here, take mine', 'all yours, I need to stretch'],
   introvert: ['…hi', '(a tiny nod)', '(turns the paper so you can see)'],
 };
@@ -24,8 +25,9 @@ const LINES = {
 /** art: places worth standing at, each { x, z, front }. say(person, words): shows a speech bubble. sketch(person, dt): draws a bit more of their doodle, true while the pen moves. full(seat): your scribble is there */
 export function makePeople(art, say, sketch = () => true, full = () => false) {
   const add = (role, color, has, size, at) => ({ role, figure: makeFigure(color, has), size, x: 0, z: 0, heading: 0, steps: Math.random() * 6, go: 0, path: [], at: null, seat: null, sat: 0, doing: 'stand', wait: 0, held: 0, stuck: 0, visits: 0, hush: 0, line: 0, t: Math.random() * 9,
-    does: { sit: 0, draw: 0, wave: 0, hold: role === 'host' ? 1 : 0, talk: 0, nod: 0, pour: 0, pull: 0, wipe: 0 }, waving: 0, nodding: 0, talking: 0, ...at });
+    does: { sit: 0, draw: 0, wave: 0, hold: role === 'host' ? 1 : 0, talk: 0, nod: 0, pour: 0, pull: 0, wipe: 0, work: 0 }, waving: 0, nodding: 0, talking: 0, ...at });
   const sitting = (s, wait) => { return { x: s.x, z: s.z, heading: s.heading, seat: s, sat: 1, doing: 'draw', wait }; };
+  const rest = (how, color, size, y, spot, heading) => add('rester', color, [], size, { ...spot, heading, home: heading, doing: 'rest', sat: 1, wait: Infinity, low: y, how, hush: 6, seat: { stand: how === 'lounge' ? { x: -8.9, z: -1.6 } : { x: -7.6, z: 1.1 } } });
   const people = [
     add('host', BLUE, ['eye'], 1.04, { x: 4.8, z: 1.35, heading: toward({ x: 4.8, z: 1.35 }, { x: 7.3, z: 2.3 }), wait: 7, hush: 1 }),
     add('introvert', BLUE, ['headphones', 'pen'], .97, sitting(quiet[0], Infinity)),
@@ -33,7 +35,9 @@ export function makePeople(art, say, sketch = () => true, full = () => false) {
     add('doodler', PINK, ['pen'], 1, sitting(seats[0], 18)),
     add('doodler', BLUE, ['pen'], .93, sitting(seats[1], 40)),
     add('doodler', PINK, ['pen'], 1.03, { x: -3.6, z: 1, heading: 1.2, wait: 3 }),
-    add('barista', PINK, ['apron'], 1, { x: 1.2, z: 3.5, doing: 'serve' }),
+    add('barista', PINK, ['apron'], 1, { x: 3.95, z: 2.86, doing: 'serve' }),       // coffee
+    add('barista', BLUE, ['apron'], 1.02, { x: 2.1, z: 2.86, doing: 'serve' }),      // tea, and the taps
+    rest('hug', PINK, .97, .15, { x: -7.28, z: 1.91 }, 1.0), rest('lean', BLUE, 1, .15, { x: -8.35, z: 1.62 }, .1), rest('lounge', PINK, 1, .53, { x: -9.66, z: -2.05 }, Math.PI),
   ];
   for (const p of people) if (p.seat) p.seat.by = p;
 
@@ -77,7 +81,7 @@ export function makePeople(art, say, sketch = () => true, full = () => false) {
   }
   function step(p, dt, me) {
     p.t += dt; p.hush -= dt; const was = { x: p.x, z: p.z }, d = gap(p, me);
-    if (p.hush < 0 && d < (p.role === 'host' ? 3 : p.role === 'barista' ? 2.3 : 1.7) && p.doing !== 'sit' && p.doing !== 'rise') greet(p, me, p.role === 'host' || p.role === 'barista', false);
+    if (p.hush < 0 && d < (p.role === 'host' ? 3 : p.role === 'barista' ? 1.9 : 1.7) && p.doing !== 'sit' && p.doing !== 'rise') greet(p, me, p.role === 'host' || p.role === 'barista', false);
     let face = null, moving = false;
     if (p.held > 0) { p.held -= dt; face = toward(p, me); }
     else if (p.doing === 'walk') {
@@ -97,12 +101,13 @@ export function makePeople(art, say, sketch = () => true, full = () => false) {
       if (p.x !== was.x || p.z !== was.z) keepInside(p, was);
       if (moving && gap(p, was) < .25 * dt) { if ((p.stuck += dt) > 1) { if (p.seat) walk(p, p.seat.stand); else { p.doing = 'stand'; p.wait = .5; p.path = []; } } } else p.stuck = Math.max(0, p.stuck - dt);
     }
-    if (p.role === 'barista') face = d < 3.5 && !p.does.pour ? Math.max(-.7, Math.min(.7, toward(p, me))) : 0;      // stays behind the counter
+    if (p.role === 'barista') face = p.look ?? (d < 3.5 && !p.does.pour ? Math.max(-.7, Math.min(.7, toward(p, me))) : 0);      // stays behind the counter
     if (face !== null) p.heading += turnBy(p.heading, face) * (1 - Math.exp(-dt * 7));
     const went = p.doing === 'sit' || p.doing === 'rise' ? 0 : gap(p, was); p.steps = (p.steps + went * 4.6 / p.size) % (Math.PI * 2);
     p.go += (Math.min(1, went / dt / .7) - p.go) * (1 - Math.exp(-dt * 9));
     p.waving -= dt; p.talking -= dt; p.nodding = Math.max(0, p.nodding - dt * .9);
     const ease = (k, to) => { p.does[k] += (to - p.does[k]) * (1 - Math.exp(-dt * 8)); };
+    if (p.low) p.does.rest ||= { how: p.how, y: p.low };
     p.does.sit = p.sat * p.sat * (3 - 2 * p.sat); ease('draw', p.doing === 'draw' ? 1 : 0); ease('wave', p.waving > 0 ? 1 : 0); ease('talk', p.talking > 0 && p.doing === 'stand' ? 1 : 0);
     p.does.nod = Math.sin(p.nodding * Math.PI) ** 2; p.does.t = p.t;
   }
