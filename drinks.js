@@ -60,6 +60,7 @@ export function makeDrinks(scene, me, you, crew, say, note) {
       const cup = { i, mesh, where: i === 1 ? 'barista' : 'top', k: 1, from: null, at: spout(i), born: 0 }; list.push(cup); making = { cup, t: 0, hatch: { x: Math.min(4.6, Math.max(1.6, me.x + .16)), y: 1.047, z: 3.03 } };
       say(server(i), DRINKS[i].says, true);
     },
+    get sipping() { return !!sip; }, get brewing() { return !!idle.brew; },
     get canSip() { return !!held && held.k === 1; },
     /** what the drink button would do right now */
     get can() { return held ? held.k < 1 ? null : spot() ? 'put it down' : null : mine() ? 'pick it up' : null; },

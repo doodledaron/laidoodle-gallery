@@ -149,11 +149,17 @@ def kombucha(r, i):
     t = clock(2.7); x = .8 * pour(r, t, .13, 1.7, 800, 2300, 110); k = clock(.1)
     put(x, .004, (modes(k, [(520, 1.1, .012), (1330, .5, .008)])) * np.clip(k / .002, 0, 1)); put(x, 1.74, .6 * modes(k, [(470, 1.1, .012), (1210, .4, .008)]) * np.clip(k / .002, 0, 1))
     f = grains(r, 2.7, 1500, lambda u: .35 + 2.3 * u ** 1.1, 2500, 8500, .0012); return x + .30 * f / f.std() * gate(t, .3, 2.69, .6, 1.0)
-@sound('sip', 'you sip (the cup is at your mouth from about 0.4 s)', .5, -27, delay=.4)
-def sip(r, i):
-    t = clock(.72); k = np.clip(t / .42, 0, 1); x = ring(hiss(r, len(t), 500, 4000), 900 + 900 * k, 3); x /= x.std()
-    x = .3 * x * hump(t, 0, .46) * (1 + .35 * hiss(r, len(t), 18, 45)); g = clock(.13)
-    put(x, .53, .55 * np.sin(sweep(420 - 170 * g / .13)) * hump(g, 0, .13)); return x
+@sound('sip', 'you sip (the cup is at your mouth from about 0.4 s)', .5, -28, delay=.42)
+def sip(r, i):                                                             # a soft, wet little slurp, then a swallow you almost don't hear
+    t = clock(.95); k = np.clip(t / .5, 0, 1); flutter = np.clip(.62 + .22 * hiss(r, len(t), 14, 34), .15, 1.1)
+    x = ring(hiss(r, len(t), 350, 3200), 620 + 520 * k ** 1.5, 2.2); x = x / x.std() * .24 * hump(t, 0, .54) * flutter
+    for at in np.sort(r.uniform(.08, .46, 9)): put(x, at, bubble(r, r.uniform(520, 980), .10 + .16 * r.random()))
+    g = clock(.16); put(x, .62, .20 * np.sin(sweep(300 - 110 * g / .16)) * hump(g, 0, .16)); put(x, .66, .05 * hiss(r, len(g), 250, 900) * hump(g, 0, .16)); return band(x, 120, 3600)
+@sound('steam', 'the coffee machine lets off a little steam, now and then. Quieter the further away you are', .5, -33)
+def steam(r, i):
+    t = clock(1.9); swell = gate(t, .02, 1.85, .28, 1.1) * (1 + .12 * hiss(r, len(t), 3, 11)); x = (hiss(r, len(t), 900, 3800, 1) + .35 * hiss(r, len(t), 300, 900, 1)) * swell
+    for at in (.0, .07): put(x, at, .5 * modes(clock(.06), [(640, .5, .010), (1500, .25, .006)]) * np.clip(clock(.06) / .002, 0, 1))
+    return x
 @sound('cup-down', 'a cup lands on wood: put down, or on the counter when it is ready', .55, -26, delay=.55)
 def cup_down(r, i):
     x = np.zeros(round(.32 * SR)); t = clock(.24)

@@ -17,6 +17,7 @@ All of these are made from scratch by `make.py`, out of sine waves and noise. Th
 | `talk-blue`, `talk-pink` (4 each) | tiny voices while a bubble writes itself. Blue is lower, pink is higher |
 | `coffee`, `teh-tarik`, `kombucha` | each drink being made |
 | `sip`, `cup-down` | drinking, and putting the cup on wood |
+| `steam` | the coffee machine, now and then. Quieter the further away you are |
 | `room` | coffee-shop noise: soft chatter, cups, a little steam. Made in `bgm/` |
 | `street` | traffic behind glass, and one scooter going by |
 | `tune` | the background music, made in `bgm/`. `bgm/suno-prompts.md` says how to swap in a Suno song |

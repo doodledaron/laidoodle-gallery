@@ -13,9 +13,10 @@
   "coffee": {"files": ["coffee.m4a"], "seconds": [3.1], "volume": 0.62, "loop": false, "when": "kopi: the moment it is ordered (stream runs 0.7 to 2.5 s)"},
   "teh-tarik": {"files": ["teh-tarik.m4a"], "seconds": [2.5], "volume": 0.6, "loop": false, "delay": 0.6, "when": "teh tarik: pulled from up high (stream runs 0.7 to 2.5 s after ordering)"},
   "kombucha": {"files": ["kombucha.m4a"], "seconds": [2.7], "volume": 0.6, "loop": false, "delay": 0.55, "when": "kombucha: tap, pour, fizz (stream runs 0.7 to 2.5 s after ordering)"},
-  "sip": {"files": ["sip.m4a"], "seconds": [0.72], "volume": 0.5, "loop": false, "delay": 0.4, "when": "you sip (the cup is at your mouth from about 0.4 s)"},
+  "sip": {"files": ["sip.m4a"], "seconds": [0.95], "volume": 0.5, "loop": false, "delay": 0.42, "when": "you sip (the cup is at your mouth from about 0.4 s)"},
+  "steam": {"files": ["steam.m4a"], "seconds": [1.9], "volume": 0.5, "loop": false, "when": "the coffee machine lets off a little steam, now and then. Quieter the further away you are"},
   "cup-down": {"files": ["cup-down.m4a"], "seconds": [0.32], "volume": 0.55, "loop": false, "delay": 0.55, "when": "a cup lands on wood: put down, or on the counter when it is ready"},
-  "room": {"files": ["bgm/room.m4a"], "seconds": [58.0], "volume": 0.45, "loop": true, "loopStart": 0.157619, "loopEnd": 58.157619, "when": "all the time you are inside. Fade in over 2 s"},
   "street": {"files": ["street.m4a"], "seconds": [20.0], "volume": 0.5, "loop": true, "loopStart": 0.387732, "loopEnd": 20.387732, "when": "under the room sound: louder near the windows, almost nothing at the far wall"},
+  "room": {"files": ["bgm/room.m4a"], "seconds": [58.0], "volume": 0.45, "loop": true, "loopStart": 0.157619, "loopEnd": 58.157619, "when": "all the time you are inside. Fade in over 2 s"},
   "tune": {"files": ["bgm/tune.m4a"], "seconds": [113.684], "volume": 0.4, "loop": true, "loopStart": 0.148889, "loopEnd": 113.833107, "when": "very quietly, after the first tap. Fade in over 4 s. Give it its own off switch"}
 }

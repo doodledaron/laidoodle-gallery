@@ -97,10 +97,24 @@ export function makeTable(scene, sharpness) {
       if (!w.todo.length) w.rest = 1.5 + Math.random() * 5;
       return true;
     },
+    /** what the doodler at this seat has made so far */
+    made: seat => (theirs.get(id(seat)) || []).flatMap(d => d.strokes).filter(s => s.p.length > 2),
     /** a doodle or two already there when you arrive */
     warm(seat, n) { const list = []; for (const spot of [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - .5).slice(0, n)) list.push({ spot, strokes: doodleAt(seat, spot, pick([0, 0, 1, 1, 3])) }); theirs.set(id(seat), list); again(); },
     /** sends changed paper to the screen. Yours at once, the doodlers' a few times a second */
     show(t, hurry) { if (!hurry && t - sent < 160) return false; let any = false; for (const k of pieces) if (k.changed) { k.changed = false; k.map.needsUpdate = true; any = true; if (!hurry) break; } if (any) sent = t; return any; },
+  };
+}
+
+/** the sheet somebody holds up to show you. people: everyone. Only one of them shows at a time */
+export function makeSheet(scene, made) {
+  const w = .5, h = .36, back = new THREE.MeshBasicMaterial({ color: '#e9e1cf' }), front = new THREE.MeshBasicMaterial({ color: '#f4f1ea' }), sheet = new THREE.Group(), left = new THREE.Vector3(), right = new THREE.Vector3(); let who = null;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), front), rear = new THREE.Mesh(new THREE.PlaneGeometry(w, h), back); rear.rotation.y = Math.PI; sheet.add(face, rear); sheet.rotation.order = 'YXZ'; sheet.visible = false; scene.add(sheet);
+  return people => {
+    const p = people.find(p => p.showing > 0) || (who?.does.show > .08 ? who : null); sheet.visible = !!p && p.shown && p.does.show > .08; if (!p) { who = null; return; }
+    if (p !== who) { who = p; const strokes = made(p.seat); front.map?.dispose(); front.map = new THREE.CanvasTexture(asPicture(strokes, p.seat.side, w, h)); front.map.colorSpace = THREE.SRGBColorSpace; front.map.anisotropy = 4; front.needsUpdate = true; }
+    p.figure.left.getWorldPosition(left); p.figure.right.getWorldPosition(right); const k = p.does.show, f = p.heading;
+    sheet.position.set((left.x + right.x) / 2 - .03 * Math.sin(f), (left.y + right.y) / 2 + .13 * k, (left.z + right.z) / 2 - .03 * Math.cos(f)); sheet.rotation.set(-.28 - 1.1 * (1 - k), f + Math.PI, 0); sheet.scale.setScalar(.6 + .4 * k);
   };
 }
 

@@ -1,26 +1,38 @@
 // SOUND. Soft and small: pen, paper, pops, plucks. Everything is in sounds/, with its loudness and timing in sounds/sounds.json.
 // Phones only allow sound after a tap, so nothing is fetched or played until start().
 const KEEP = 'laidoodle-gallery-sound', LOOPS = ['room', 'street', 'tune', 'scribble-loop'];
-const SKIP = ['sip'];                                       // recorded, but not used yet: it needs a listen first
+const SKIP = [];                                            // names in here stay silent
 
+function silence() {                                        // half a second of nothing, as a wav
+  const n = 4000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), put = (i, s) => [...s].forEach((c, k) => b[i + k] = c.charCodeAt(0));
+  put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
 export function makeSounds() {
   let ctx = null, all = null, list = null, ready = null, on = true, last = {}; const clips = new Map(), loops = {}, levels = {};
   try { on = localStorage.getItem(KEEP) !== 'off'; } catch {}
   const clip = file => { if (!clips.has(file)) clips.set(file, fetch('sounds/' + file).then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(() => null)); return clips.get(file); };
   async function begin() {
     ready = fetch('sounds/sounds.json').then(r => r.json()).catch(() => null); list = await ready; if (!list) return;      // no sound is fine, the room still works
-    const short = Object.keys(list).filter(n => !LOOPS.includes(n) && !SKIP.includes(n)); await Promise.all(short.flatMap(n => list[n].files).map(clip));
-    for (const name of LOOPS) {
-      const l = list[name], buffer = l && await clip(l.files[0]); if (!buffer) continue;
+    for (const n of Object.keys(list)) if (!LOOPS.includes(n) && !SKIP.includes(n)) list[n].files.forEach(clip);      // all at once: a slow one never holds up the music
+    for (const name of LOOPS) (async () => {
+      const l = list[name], buffer = l && await clip(l.files[0]); if (!buffer) return;
       const source = ctx.createBufferSource(), gain = ctx.createGain(); Object.assign(source, { buffer, loop: true, loopStart: l.loopStart, loopEnd: l.loopEnd }); gain.gain.value = 0;
       source.connect(gain).connect(all); source.start(0, l.loopStart); loops[name] = gain; if (levels[name]) fade(name, levels[name]);
-    }
+    })();
   }
   const fade = (name, v) => loops[name].gain.setTargetAtTime(v * list[name].volume, ctx.currentTime, name === 'scribble-loop' ? .04 : name === 'tune' ? 1.6 : .5);
-  const wake = () => { if (!ctx) return; if (on && !document.hidden) ctx.resume(); else ctx.suspend(); };
+  // iPhones treat web sound like a ringtone, so the silent switch mutes it. 'playback' says: this is music, play it. Older ones need a silent track running
+  let hush = null; const loudly = () => {
+    if (navigator.audioSession) { try { navigator.audioSession.type = on ? 'playback' : 'auto'; } catch {} return; }
+    if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) return; if (!hush) { hush = document.createElement('audio'); hush.loop = true; hush.setAttribute('playsinline', ''); hush.src = silence(); } if (on && !document.hidden) hush.play().catch(() => {}); else hush.pause();
+  };
+  const wake = () => { if (!ctx) return; loudly(); if (on && !document.hidden) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); } else ctx.suspend(); };
   document.addEventListener('visibilitychange', wake);
   const sounds = {
     get on() { return on; },
+    /** in words, for the little meter (add ?fps to the address) */
+    get state() { return !on ? 'off' : !ctx ? 'waiting for a tap' : `${ctx.state}, ${Object.keys(loops).length} of ${LOOPS.length} loops`; },
     set on(v) { on = v; try { localStorage.setItem(KEEP, v ? 'on' : 'off'); } catch {} if (v) sounds.start(); wake(); },
     /** call from a tap or a key press */
     start() {

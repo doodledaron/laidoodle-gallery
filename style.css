@@ -99,8 +99,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #drinks button{border-radius:2px;rotate:-1deg}#drinks button:nth-child(2){rotate:1.2deg}#drinks button:active{scale:.95}
 #home{position:absolute;top:calc(14px + var(--t));right:calc(14px + var(--r));padding:8px;--tilt:2deg}
 #home .ink{width:28px;height:28px}
-/* jump and sit: small, under the menu button, away from the thumb that looks around */
-#moves{position:absolute;right:calc(14px + var(--r));top:calc(80px + var(--t));display:grid;gap:12px;pointer-events:none}
+/* wave, jump and sit: small, under the menu button, away from the thumb that looks around */
+#moves{position:absolute;right:calc(14px + var(--r));top:calc(80px + var(--t));display:grid;grid-template-columns:auto auto;gap:12px;pointer-events:none}
 #moves button{pointer-events:auto;padding:7px;--tilt:-2deg}
 #moves button+button{--tilt:1.5deg}
+#floor{grid-column:2}
 #moves .ink{width:36px;height:36px;stroke-width:3}

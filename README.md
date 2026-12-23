@@ -9,13 +9,15 @@ If someone has the seat you want, they get up for you (the two introverts never 
 
 - Phone and tablet: played sideways. The left stick walks, holding and pushing anywhere on the right looks around, or tap the floor to walk there.
 - Computer: drag to look, W A S D or the arrow keys to walk, or click the floor.
-- Jump and sit on the floor with the two small buttons on the right (Space and C on a computer). Three quick jumps and the third one spins.
+- Wave, jump and sit on the floor with the three small buttons on the right (H, Space and C on a computer). Three quick jumps and the third one spins.
+- People notice: they hop and cheer, wave back, and up to two come and sit on the floor with you. The introverts only nod. Their words are in `REACT`, at the top of `people.js`.
 - Computer keys: E does what the blue button says, Q sips, F puts your drink down or picks it up. Scroll to bring the camera closer.
 - Scraps of paper on the floor show where something is waiting. Tap one to go there. A pink arrow points at the nearest one you haven't tried, and if you stand still a trail of dots shows the way.
 - Tap a picture to walk up to it, then "look closer". Pinch, tap or scroll to zoom, swipe for the next one, swipe down to put it back.
 - Tap a stool or the table to sit and draw. Four pens, undo, and "done" to hang it on an empty stand.
 - Tap the counter or the barista to order: kopi, teh tarik or kombucha. Sip it, or leave it on a table.
-- Tap a person to walk over and say hi.
+- Tap a person to walk over and say hi. Someone who is drawing turns round and holds up their paper for you.
+- The poster by the door shows the next jam with seats left, and opens its sign-up form.
 - The door button, top right, goes back to the menu: change who you are, or turn the sound off.
 - Add `?fps` to the address to see how smoothly it runs. 60 is perfect, 30 or more is fine.
 
@@ -45,6 +47,7 @@ Then open http://localhost:8773. There is nothing to install or build.
 | `bar.js` | the coffee machine, taps, kettle and the glowing lamps |
 | `outside.js` | the street behind the windows: flat pictures standing at their real distance, never moving |
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
+| `jam.js` | the next-jam poster, from laidoodle.my's public list of jams |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |
 | `style.css`, `index.html` | the page itself, buttons, notes and the "turn your phone" screen |

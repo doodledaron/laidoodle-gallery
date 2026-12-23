@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { drawn } from './scribble.js';
 import { route } from './walk.js';
 
-const NAMES = ['eye', 'mug', 'pencil', 'photo', 'sofa', 'heart'], CELL = 176, FRAMES = 3, SIZE = .56;
+const NAMES = ['eye', 'mug', 'pencil', 'photo', 'sofa', 'star', 'heart'], CELL = 176, FRAMES = 3, SIZE = .56;
 const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 function sheet(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 function blob(g, r, seed, rough) { const q = random(seed), a = q() * 6, b = q() * 6; g.beginPath(); for (let i = 0; i < 70; i++) { const t = i / 70 * 6.283, k = r * (1 + .035 * Math.sin(2 * t + a) + .03 * Math.sin(3 * t + b)) + (q() - .5) * rough; g.lineTo(k * Math.cos(t), k * Math.sin(t)); } g.closePath(); }
@@ -19,7 +19,7 @@ export function makePointers(scene, spots, been = new Set()) {
   const flat = (geometry, m) => { const o = new THREE.Mesh(geometry, m); o.rotation.x = -Math.PI / 2; o.renderOrder = -.6; o.visible = false; scene.add(o); return o; };
   const cells = NAMES.map((_, row) => Array.from({ length: FRAMES }, (_, i) => { const g = new THREE.PlaneGeometry(SIZE, SIZE), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setXY(k, (i + u.getX(k)) / FRAMES, 1 - (row + 1 - u.getY(k)) / NAMES.length); return g; }));
   const paperMat = () => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 });
-  for (const s of spots) { s.mesh = flat(cells[0][0], paperMat()); s.mesh.position.set(s.x, .012, s.z); s.mesh.rotation.z = (s.x * 7 + s.z * 3) % .5 - .25; s.o = 0; }
+  const lay1 = s => { s.mesh = flat(cells[0][0], paperMat()); s.mesh.position.set(s.x, .012, s.z); s.mesh.rotation.z = (s.x * 7 + s.z * 3) % .5 - .25; s.o = 0; }; spots.forEach(lay1);
   // the arrow over the next one
   const arrows = [1, 2, 3].map(i => sheet(128, 128, g => { g.translate(64, 64); inks(g, 'arrow', i, 104, '#FFFBF2', 11); inks(g, 'arrow', i, 104, '#E4566A', 6); }));
   const arrow = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrows[0], transparent: true, depthWrite: false })); arrow.scale.setScalar(.34); arrow.visible = false; scene.add(arrow);
@@ -37,6 +37,8 @@ export function makePointers(scene, spots, been = new Set()) {
   }
   return {
     spots, get next() { return next?.id; }, get trail() { return !!trail; }, been,
+    /** one more, later on. s.last: the arrow only points there when everything else has been tried */
+    add(s) { lay1(s); spots.push(s); },
     /** the paper you tapped, if any */
     at: p => spots.find(s => gap(s, p) < SIZE * .62 && s.o > .3),
     tapped(p) { ringAt = clock; ring.position.set(p.x, .016, p.z); },
@@ -46,7 +48,7 @@ export function makePointers(scene, spots, been = new Set()) {
     step(dt, me) {
       clock += dt; const b = Math.floor(clock * 5), tick = b !== beat; beat = b; let changed = false;
       if (gap(was, me) > .02) { still = 0; was = { x: me.x, z: me.z }; if (trail && trail.t > .6) trail.t = Math.max(trail.t, 5.2); } else still += dt;
-      next = null; let near = Infinity; for (const s of spots) { const d = gap(s, me); if (!been.has(s.id) && d < near) { near = d; next = s; } }
+      next = null; let near = Infinity; for (const s of spots) { const d = gap(s, me) + (s.last ? 60 : 0); if (!been.has(s.id) && d < near) { near = d; next = s; } } if (next?.last) near -= 60;
       for (const s of spots) {
         const d = gap(s, me), seen = been.has(s.id), to = quiet ? 0 : (d < .55 ? .15 : Math.min(1, Math.max(0, (9.5 - d) / 2.5))) * (seen ? .5 : 1), o = s.o + (to - s.o) * (1 - Math.exp(-dt * 7)); if (Math.abs(o - s.o) > .002) changed = true; s.o = Math.abs(to - o) < .004 ? to : o;
         s.mesh.visible = s.o > .01; s.mesh.material.opacity = s.o; if (tick) { s.mesh.geometry = cells[NAMES.indexOf(seen ? 'heart' : s.icon)][b % FRAMES]; s.mesh.scale.setScalar(seen ? .62 : 1); s.mesh.rotation.z = (me.yaw || 0) + (s.x * 7 + s.z * 3) % .5 - .25; }
