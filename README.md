@@ -2,9 +2,9 @@
 
 A quiet 3D room you can walk around in a phone, tablet or computer browser, for [laidoodle](https://laidoodle.my), a doodling club in Kuala Lumpur.
 
-**Now: step 4, sitting down to draw.** You see your stick figure from behind, walk it around, look closer at what hangs there, say hi to people, and draw at the long table.
+**Now: step 5, the drinks counter.** You see your stick figure from behind, walk it around, look closer at what hangs there, say hi to people, draw at the long table, and order a pretend drink to carry around.
 If someone has the seat you want, they get up for you (the two introverts never have to). Your scribbles stay on your own phone: nothing is sent anywhere.
-Next: choosing who you are, and drinks last.
+Next: choosing who you are.
 
 ## Play
 
@@ -12,6 +12,7 @@ Next: choosing who you are, and drinks last.
 - Computer: drag to look, W A S D or the arrow keys to walk, or click the floor.
 - Tap a picture to walk up to it, then "look closer".
 - Tap a stool or the table to sit and draw. Four pens, undo, and "done" to hang it on an empty stand.
+- Tap the counter or the barista to order: kopi, teh tarik or kombucha. Sip it, or leave it on a table.
 - Tap a person to walk over and say hi.
 - The small `fps` label shows how smoothly it runs. Tap it for more. 60 is perfect, 30 or more is fine.
 
@@ -31,6 +32,7 @@ Then open http://localhost:8773. There is nothing to install or build.
 | `figure.js` | the stick figure and how it walks |
 | `people.js` | who is in the room, what they do and what they say |
 | `surfaces.js` | the floor's soft reflections, and the grain in concrete, plaster and wood |
+| `drinks.js` | the menu (names, colours, what the barista says) and the cups |
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |

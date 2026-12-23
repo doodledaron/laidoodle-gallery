@@ -5,6 +5,7 @@ import { START, keepInside, route, clearView } from './walk.js';
 import { makeFigure } from './figure.js';
 import { makePeople, drawPeople, seats, quiet } from './people.js';
 import { makeTable, asPicture, PENS, TOP } from './table.js';
+import { makeDrinks, DRINKS, COUNTER } from './drinks.js';
 import { concrete, plaster, wood, reflects, drawMirror, shared } from './surfaces.js';
 import { canShow, closeUp } from './pictures.js';
 
@@ -19,7 +20,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 catch (e) { fail('This browser can’t show 3D. Try opening the link in Safari or Chrome.'); throw e; }
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef2f1');
 const camera = new THREE.PerspectiveCamera(55, 1, .08, 40); camera.rotation.order = 'YXZ';
-const me = { ...START, yaw: 1.2, pitch: -.17, heading: 1.2, steps: 0, go: 0, sat: 0, lean: 0, mode: null };   // yaw and pitch: where the camera looks. heading: where the figure faces
+const me = { ...START, yaw: 1.2, pitch: -.17, heading: 1.2, steps: 0, go: 0, sat: 0, lean: 0, carry: 0, sip: 0, mode: null };   // yaw and pitch: where the camera looks. heading: where the figure faces
 
 let sideways = false, sharp = Math.min(devicePixelRatio, 2), dirty = true, playing = false, handTurned = false;
 function resize() {
@@ -92,7 +93,7 @@ function placeCamera(dt) {
   const k = away / BEHIND;
   camera.position.set(me.x + dir.x * k, AIM + dir.y * k, me.z + dir.z * k); camera.rotation.set(me.pitch, me.yaw, 0);
   you.root.visible = shade.visible = away > .6 && me.lean < .3; if (me.sat > .5) shade.visible = false;
-  you.root.position.set(me.x, 0, me.z); you.pose(me.heading, me.steps, me.go, me.yaw, me.sat && { sit: me.sat, draw: me.sat, busy: 0 });
+  you.root.position.set(me.x, 0, me.z); you.pose(me.heading, me.steps, me.go, me.yaw, { sit: me.sat, draw: me.sat, busy: 0, carry: me.carry, sip: me.sip });
   shade.position.x = me.x; shade.position.z = me.z;
   if (me.lean) {                                            // sitting: lean over the paper
     const k = me.lean * me.lean * (3 - 2 * me.lean), s = seat, far = .62, down = 1.3;
@@ -102,14 +103,15 @@ function placeCamera(dt) {
 }
 const leanTo = new THREE.Vector3(), leanTurn = new THREE.Quaternion(), leanEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 /* everyone else in the room (people.js) */
-let crowd = null, table = null, showCrowd = () => false, crowdSeen = false, meeting = null, friend = null;
+let crowd = null, table = null, drinks = null, barista = null, showCrowd = () => false, crowdSeen = false, meeting = null, friend = null;
 function invite() {
   const spots = art.filter(m => m.userData.show !== 'yours').map(({ userData: { mid, front, step } }) => ({ ...keepInside({ x: mid.x + front.x * step + front.z * .4, z: mid.z + front.z * step - front.x * .4 }), front }));
   table = makeTable(scene, Math.min(8, renderer.capabilities.getMaxAnisotropy())); quiet.forEach(s => table.warm(s, 4)); table.warm(seats[1], 2);
   crowd = makePeople(spots, say, table.sketch, s => table.mine(s).length > 0); hangMine(); showCrowd = drawPeople(scene, crowd.people, shade);
+  barista = crowd.people.find(p => p.role === 'barista'); drinks = makeDrinks(scene, me, you, barista, say, note);
 }
 const bubble = $('say'), headAt = new THREE.Vector3(); let speaker = null, quietAt = 0;
-function say(p, words, asked) { if (!asked && (speaker || meeting || seat)) return; speaker = p; bubble.textContent = words; quietAt = performance.now() + 2600 + words.length * 45; bubble.hidden = false; }
+function say(p, words, asked) { if (!asked && (speaker || meeting || seat || !$('menu').hidden)) return; speaker = p; bubble.textContent = words; quietAt = performance.now() + 2600 + words.length * 45; bubble.hidden = false; }
 function placeBubble() {
   if (!speaker) return;
   if (performance.now() > quietAt) { speaker = null; bubble.hidden = true; return; }
@@ -160,6 +162,7 @@ const look = (dx, dy, k = TURN) => { me.yaw += dx * k; me.pitch = Math.min(.32, 
 canvas.addEventListener('pointerdown', e => {
   if (!playing || (e.pointerType === 'mouse' && e.button)) return;
   if (me.mode) return penDown(e);
+  shutMenu();
   try { canvas.setPointerCapture(e.pointerId); } catch {}
   const p = local(e), walks = e.pointerType !== 'mouse' && walkFinger === null && p.x < stage.clientWidth * .45, looks = e.pointerType !== 'mouse' && !walks && lookFinger === null;
   fingers.set(e.pointerId, { ...p, x0: p.x, y0: p.y, t: performance.now(), walks, looks, moved: false });
@@ -191,11 +194,12 @@ const ray = new THREE.Raycaster();
 function walkTo(x, y) {
   ray.setFromCamera(new THREE.Vector2(x / stage.clientWidth * 2 - 1, 1 - y / stage.clientHeight * 2), camera);
   const hit = ray.intersectObjects(solid)[0], pic = ray.intersectObjects(art)[0];
-  const who = tapped(hit ? hit.distance : 99, pic ? pic.distance : 99); if (who) { leaveSeat(); return meet(who); }
+  const who = tapped(hit ? hit.distance : 99, pic ? pic.distance : 99); if (who) { leaveSeat(); return who === barista ? toCounter() : meet(who); }
   meeting = null; leaveSeat();
   if (pic && (!hit || pic.distance < hit.distance + .06)) return visit(pic.object, pic.point);
   if (!hit) return;
   const chair = hit.object.name === 'things' && seatAt(hit.point); if (chair) return takeSeat(chair);
+  if (hit.object.name === 'things' && Math.abs(hit.point.x - 1.2) < 1 && hit.point.z > 2.6) return toCounter();
   const to = hit.point.clone();
   if (hit.object.name !== 'floor') to.addScaledVector(hit.face.normal, hit.object.name === 'walls' ? 1.3 : .5);      // tap a wall: stop a step back from it, to see it
   face = null; go(to);
@@ -216,6 +220,17 @@ function meet(p) {
   const front = { x: (me.x - p.x) / d, z: (me.z - p.z) / d }; go(p.seat ? { x: p.seat.stand.x + (me.x < p.x ? -.6 : .6), z: p.seat.stand.z } : { x: p.x + front.x * 1.2, z: p.z + front.z * 1.2 });
   face = null; meeting = p; hintDone('tap');
 }
+/* the drinks counter: walk up, pick a drink, carry it */
+let ordering = false;
+function toCounter() {
+  hintDone('tap'); if (Math.hypot(COUNTER.x - me.x, COUNTER.z - me.z) < .7) return openMenu();
+  chosen = null; meeting = null; go(COUNTER); ordering = true;
+}
+function openMenu() { if (drinks.making) return; path = []; face = { x: barista.x, y: 1.1, z: barista.z, front: { x: 0, z: -1 } }; $('menu').hidden = false; dirty = true; $('drinks').firstChild.focus({ preventScroll: true }); }
+function shutMenu() { if ($('menu').hidden) return; $('menu').hidden = true; dirty = true; canvas.focus({ preventScroll: true }); }
+$('drinks').append(...DRINKS.map((d, i) => { const b = document.createElement('button'), cup = document.createElement('i'); cup.style.setProperty('--drink', d.color); b.append(cup, d.name); b.onclick = () => { shutMenu(); drinks.order(i); dirty = true; }; return b; }));
+$('nothing').onclick = shutMenu;
+$('cup').onclick = () => { drinks.use(); dirty = true; };
 /* tap a stool or the table: walk over and sit down */
 let seat = null;                                            // the seat you are walking to, or sitting on
 const beside = (s, p) => Math.hypot(s.x - p.x, s.z - p.z);
@@ -227,13 +242,13 @@ function takeSeat(s) {
   if (quiet.includes(s)) return meet(s.by);                 // the introverts never have to move
   leaveSeat(); seat = s; face = null; chosen = null; go(s.stand); hintDone('tap');
 }
-function leaveSeat() { if (seat && !me.mode) { if (seat.by === me) seat.by = null; seat = null; } }
+function leaveSeat() { ordering = false; shutMenu(); if (seat && !me.mode) { if (seat.by === me) seat.by = null; seat = null; } }
 function sitting(dt) {
   if (!seat) return;
   if (!me.mode) {                                           // on the way
     const yours = crowd.claim(seat, me), near = Math.hypot(seat.stand.x - me.x, seat.stand.z - me.z);
     if (path.length) return; if (near > .6) return leaveSeat();
-    if (yours) { me.mode = 'sit'; me.from = { x: me.x, z: me.z }; speed.x = speed.z = 0; letGo(); table.clear(seat); drew = false; showHint(); }
+    if (yours) { me.mode = 'sit'; me.from = { x: me.x, z: me.z }; speed.x = speed.z = 0; letGo(); table.clear(seat); drinks.rest(seat); drew = false; showHint(); }
     return;
   }
   if (me.mode === 'draw') return;
@@ -243,7 +258,7 @@ function sitting(dt) {
   const k = me.sat * me.sat * (3 - 2 * me.sat), a = down ? me.from : s.stand, turn = 1 - Math.exp(-dt * 6), near = v => Math.atan2(Math.sin(s.heading - v), Math.cos(s.heading - v));
   me.x = a.x + (s.x - a.x) * k; me.z = a.z + (s.z - a.z) * k; me.go *= 1 - turn; me.heading += near(me.heading) * turn; me.yaw += near(me.yaw) * turn; me.pitch += (-.3 - me.pitch) * turn; dirty = true;
   if (down && me.sat === 1 && me.lean === 1) { me.mode = 'draw'; showDesk(); }
-  if (!down && was && !me.sat) { me.mode = null; s.by = null; seat = null; me.pitch = -.17; showHint(); }
+  if (!down && was && !me.sat) { me.mode = null; s.by = null; seat = null; me.pitch = -.17; drinks.back(); showHint(); }
 }
 /* drawing on the paper: one finger, a stylus or the mouse */
 let pen = null, ink = 0, drew = false; const paper = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP), dot = new THREE.Vector3();
@@ -299,10 +314,13 @@ function noticeArt() {
   if (!best) for (const p of crowd.people) { const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz); if (d < close && (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d > .55) { close = d; who = p; } }
   let spot = null; if (!best && !seat) for (const s of seats) if (Math.hypot(s.stand.x - me.x, s.stand.z - me.z) < .8 && (!s.by || s.by === me) && (!spot || beside(s, me) < beside(spot, me))) spot = s;
   if (spot) who = null; if (seat) best = who = null;
-  if (best !== looking || who !== friend || spot !== nearSeat) { looking = best; friend = who; nearSeat = spot; $('look').hidden = !best && !who && !spot; $('look').textContent = best ? 'look closer' : spot ? 'sit and draw' : 'say hi'; showHint(); }
+  if (!best && !seat && !spot && Math.abs(me.x - 1.2) < 1.3 && me.z > 1.5 && Math.cos(me.yaw) < -.5) who = barista;
+  const menu = !$('menu').hidden, can = menu || me.mode ? null : drinks.can; if (menu || who === barista && drinks.making) best = who = spot = null;
+  $('cup').hidden = !can; if (can && $('cup').textContent !== can) $('cup').textContent = can;
+  if (best !== looking || who !== friend || spot !== nearSeat) { looking = best; friend = who; nearSeat = spot; $('look').hidden = !best && !who && !spot; $('look').textContent = best ? 'look closer' : spot ? 'sit and draw' : who === barista ? 'order a drink' : 'say hi'; showHint(); }
 }
 const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
-addEventListener('keydown', e => { if (playing && me.mode) { if (e.key === 'Escape') { e.preventDefault(); if ($('keep').hidden) $('done').click(); else standUp(); } if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); } return; } if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { leaveSeat(); path = []; face = null; hintDone('walk'); } } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { e.preventDefault(); return shutMenu(); } if (playing && me.mode) { if (e.key === 'Escape') { e.preventDefault(); if ($('keep').hidden) $('done').click(); else standUp(); } if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); } return; } if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { leaveSeat(); path = []; face = null; hintDone('walk'); } } });
 addEventListener('keyup', e => keys.delete(e.code));
 function letGo() { if (pen) { pen = null; table.end(); } keys.clear(); fingers.clear(); walkFinger = lookFinger = null; push.x = push.y = turnTo.x = turnTo.y = 0; restStick(); }
 addEventListener('blur', letGo);
@@ -321,6 +339,7 @@ function step(dt) {
     if (d < .06) { path.shift(); }
     else { const v = Math.min(PACE, path.length > 1 ? PACE : d * 3 + .15); vx = dx / d * v; vz = dz / d * v; }
   }
+  if (ordering && !path.length) { ordering = false; if (Math.hypot(COUNTER.x - me.x, COUNTER.z - me.z) < 1) openMenu(); }
   if (meeting && !path.length) {
     const p = meeting, d = Math.hypot(p.x - me.x, p.z - me.z); meeting = null;
     if (d < 1.9) { crowd.greet(p, me); face = { x: p.x, y: 1.25, z: p.z, front: { x: (me.x - p.x) / d, z: (me.z - p.z) / d } }; }
@@ -351,13 +370,13 @@ const times = [], all = { n: 0, ms: 0, slow: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last, dt = Math.min(.05, ms / 1000); last = now;
-  if (playing) { step(dt); crowd.step(dt, me); }
+  if (playing) { step(dt); crowd.step(dt, me); const stir = drinks.step(dt); if (stir === 2) dirty = true; else if (stir) crowdSeen = true; }
   if (table && table.show(now, !!pen || dirty && me.mode === 'draw')) crowdSeen = true;
   // you moved: draw at full speed. Only the others moved: half speed is plenty, and nothing at all when they are out of sight
   const mine = dirty; if (!mine && (!playing || now - drawn < 30)) { ran = false; return; }
   dirty = false; drawn = now;
   if (playing) noticeArt();
-  placeCamera(dt); const seen = showCrowd(camera, me.yaw); placeBubble();
+  placeCamera(dt); const seen = showCrowd(camera, me.yaw); drinks.place(); placeBubble();
   if (!mine && !seen && !crowdSeen) { ran = false; return; }
   crowdSeen = seen;
   if (me.lean < .9) drawMirror(renderer, scene, camera);
@@ -387,7 +406,7 @@ const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thu
 function hintDone(what) { const i = hints.findIndex(h => h[0] === what); if (i < 0) return; hints.splice(i, 1); setTimeout(showHint, 700); }
 let noteUntil = 0;
 function note(words) { noteUntil = performance.now() + 5000; $('hint').textContent = words; $('hint').hidden = false; setTimeout(showHint, 5100); }
-function showHint() { stick.hidden = !touch || !playing || !!me.mode; if (performance.now() < noteUntil) return; $('hint').hidden = !hints.length || !!looking || !!friend || !!nearSeat || !!me.mode; if (hints.length) $('hint').textContent = hints[0][1]; }
+function showHint() { stick.hidden = !touch || !playing || !!me.mode; if (performance.now() < noteUntil) return; $('hint').hidden = !hints.length || !!looking || !!friend || !!nearSeat || !!me.mode || !$('menu').hidden; if (hints.length) $('hint').textContent = hints[0][1]; }
 
 /* ---------- 6 look closer ---------- */
 const closer = $('closer'), strip = $('strip'), view = { x: 0, y: 0, zoom: 1 };
@@ -418,7 +437,7 @@ for (const t of ['pointerup', 'pointercancel']) $('frame').addEventListener(t, e
   view.x = px - (px - view.x) * k; view.y = py - (py - view.y) * k; place();
 });
 closer.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeCloser(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { view.x += e.key === 'ArrowLeft' ? 160 : -160; place(); } });
-$('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(looking) : nearSeat ? takeSeat(nearSeat) : friend && crowd.greet(friend, me);
+$('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(looking) : nearSeat ? takeSeat(nearSeat) : friend === barista && friend ? toCounter() : friend && crowd.greet(friend, me);
 
 /* ---------- 7 start ---------- */
 $('how').textContent = touch ? 'Left thumb walks, right thumb looks around.' : 'Drag to look around. W A S D or the arrow keys to walk.';
@@ -430,4 +449,4 @@ try {
   await build(); readyAfter = performance.now() / 1000;
   $('go').disabled = false; $('go').textContent = 'step in'; dirty = true; requestAnimationFrame(frame); bringPictures();
 } catch (e) { console.error(e); fail('The room didn’t load. Check your connection, then refresh the page.'); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, shared, drawMirror, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get drinks() { return drinks; }, toCounter, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, shared, drawMirror, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };

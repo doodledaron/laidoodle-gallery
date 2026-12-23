@@ -48,3 +48,12 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #keep{position:absolute;left:50%;bottom:calc(12px + var(--b));transform:translateX(-50%);background:var(--paper);padding:14px 20px;text-align:center;width:max-content;max-width:92%;border-radius:4px}
 #keep p{font-weight:700;font-size:18px;margin-bottom:10px}
 #keep div{display:flex;gap:12px;justify-content:center}
+/* the drink in your hand, and the menu: a torn paper card */
+#cup{position:absolute;right:calc(24px + var(--r));bottom:calc(86px + var(--b))}
+#menu{position:absolute;left:50%;bottom:calc(10px + var(--b));transform:translateX(-50%) rotate(-1deg);width:max-content;max-width:94%;filter:drop-shadow(0 5px 7px rgba(31,53,179,.22))}
+#menu>div{background:var(--paper);padding:26px 26px 20px;text-align:center;clip-path:polygon(0 9px,4% 5px,9% 10px,15% 3px,22% 8px,28% 4px,35% 9px,41% 2px,48% 7px,55% 4px,61% 10px,68% 5px,74% 8px,81% 2px,87% 9px,94% 4px,100% 8px,99.4% 24%,100% 41%,99.2% 60%,100% 78%,99.5% calc(100% - 7px),95% calc(100% - 3px),89% calc(100% - 9px),82% calc(100% - 2px),76% calc(100% - 7px),69% calc(100% - 3px),62% calc(100% - 9px),55% calc(100% - 4px),47% calc(100% - 8px),40% calc(100% - 2px),33% calc(100% - 8px),26% calc(100% - 4px),19% calc(100% - 10px),12% calc(100% - 3px),6% calc(100% - 8px),0 calc(100% - 4px),.7% 76%,0 58%,.8% 39%,0 22%)}
+#menu p{font-weight:700;font-size:20px;margin-bottom:12px}
+#drinks{display:flex;gap:10px;justify-content:center}
+#drinks button{font:700 18px/1 'DM Sans',system-ui,sans-serif;color:var(--blue);background:var(--rim);border:0;border-radius:4px;min-width:124px;padding:14px 12px;cursor:pointer;touch-action:manipulation}
+#drinks i{display:block;width:34px;height:38px;margin:0 auto 10px;border:3px solid var(--blue);border-top-width:0;border-radius:2px 2px 11px 11px;background:linear-gradient(transparent 7px,var(--drink) 7px)}
+#nothing{font:500 16px/1 'DM Sans',system-ui,sans-serif;color:var(--blue);background:none;border:0;min-height:44px;padding:0 18px;margin-top:4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
