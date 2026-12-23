@@ -1,6 +1,7 @@
 // THE PEOPLE. New laidoodle stick figures, never anyone's doodle. At most five at the long table:
 // two introverts who never leave their seats, and up to three doodlers who mingle, drop in to draw, then wander off. The host goes round saying hi.
 import * as THREE from './vendor/three.module.min.js';
+import { reflects } from './surfaces.js';
 import { makeFigure } from './figure.js';
 import { keepInside, route } from './walk.js';
 
@@ -110,9 +111,9 @@ export function drawPeople(scene, people, shade) {
   for (const p of people) p.figure.root.traverse(m => { if (!m.isMesh) return; if (!shared.has(m.geometry)) shared.set(m.geometry, []); shared.get(m.geometry).push([m, p]); });
   const pen = new THREE.MeshLambertMaterial(), all = [];
   for (const [shape, list] of shared) {
-    const top = new THREE.InstancedMesh(shape, pen, list.length), under = new THREE.InstancedMesh(shape, pen, list.length);
-    list.forEach(([m], i) => top.setColorAt(i, color.copy(m.material.color))); under.instanceMatrix = top.instanceMatrix; under.instanceColor = top.instanceColor;      // the same people again, upside down in the floor
-    under.scale.y = -1; for (const m of [top, under]) { m.frustumCulled = false; scene.add(m); } all.push([top, list]);
+    const top = new THREE.InstancedMesh(shape, pen, list.length);
+    list.forEach(([m], i) => top.setColorAt(i, color.copy(m.material.color)));
+    top.frustumCulled = false; scene.add(reflects(top)); all.push([top, list]);
   }
   const spots = new THREE.InstancedMesh(shade.geometry, shade.material, people.length); spots.renderOrder = shade.renderOrder; spots.frustumCulled = false; scene.add(spots);
   const flat = new THREE.Matrix4(), v = new THREE.Vector3(), view = new THREE.Frustum(), vp = new THREE.Matrix4(), round = new THREE.Sphere(v, .95);

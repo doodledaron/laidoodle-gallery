@@ -30,6 +30,7 @@ Then open http://localhost:8773. There is nothing to install or build.
 | `main.js` | the room, the thumbs, the loop that draws it |
 | `figure.js` | the stick figure and how it walks |
 | `people.js` | who is in the room, what they do and what they say |
+| `surfaces.js` | the floor's soft reflections, and the grain in concrete, plaster and wood |
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |

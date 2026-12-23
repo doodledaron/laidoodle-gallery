@@ -5,6 +5,7 @@ import { START, keepInside, route, clearView } from './walk.js';
 import { makeFigure } from './figure.js';
 import { makePeople, drawPeople, seats, quiet } from './people.js';
 import { makeTable, asPicture, PENS, TOP } from './table.js';
+import { concrete, plaster, wood, reflects, drawMirror, shared } from './surfaces.js';
 import { canShow, closeUp } from './pictures.js';
 
 const $ = id => document.getElementById(id);
@@ -60,27 +61,20 @@ async function build() {
     if (name === 'things') clearPaper(g);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map })); m.name = name; scene.add(m); solid.push(m);
   }
-  // polished concrete: a second, upside-down room seen faintly through the floor. Costs almost nothing.
-  const [ground, ...rest] = solid;
-  for (const m of rest) {
-    const mirror = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ map: m.material.map }));
-    mirror.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vMapUv, 3.5);'); };   // blurry on purpose
-    mirror.scale.y = -1; mirror.position.y = -.004; scene.add(mirror);
-  }
-  ground.material.transparent = true; ground.material.opacity = .84; ground.renderOrder = -1;
+  concrete(solid[0].material); plaster(solid[1].material); wood(solid[2].material); solid.slice(1).forEach(reflects);
   // outside: soft trees by the big window, plain daylight behind the high one
   outside.wrapS = THREE.MirroredRepeatWrapping; outside.repeat.x = 4;
   const trees = new THREE.Mesh(new THREE.PlaneGeometry(38, 5.3), new THREE.MeshBasicMaterial({ map: outside }));
   trees.position.set(-11.6, 1.75, -1.15); trees.rotation.y = Math.PI / 2;
   const daylight = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), new THREE.MeshBasicMaterial({ color: '#eef2f1' }));
-  daylight.position.set(3, 1.95, 4.0); daylight.rotation.y = Math.PI; scene.add(trees, daylight);
+  daylight.position.set(3, 1.95, 4.0); daylight.rotation.y = Math.PI; scene.add(reflects(trees), reflects(daylight));
   for (const o of scene.children) if (o.isMesh && o !== shade) { o.updateMatrix(); o.matrixAutoUpdate = false; }
   hang(plan.art, light); invite();
   renderer.compile(scene, camera);
 }
-/* you, and your reflection in the floor */
-const you = makeFigure(), reflection = makeFigure(), below = new THREE.Group();
-below.scale.y = -1; below.add(reflection.root); scene.add(you.root, below, new THREE.HemisphereLight('#ffffff', '#9a93a8', 2.6));
+/* you */
+const you = makeFigure();
+scene.add(reflects(you.root), reflects(new THREE.HemisphereLight('#ffffff', '#9a93a8', 2.6)));
 const sun = new THREE.DirectionalLight('#fff6e8', 1.3); sun.position.set(2, 5, 6); scene.add(sun);
 const shade = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -97,8 +91,8 @@ function placeCamera(dt) {
   if (free < away) away = free; else if (away < free) { away += (free - away) * (1 - Math.exp(-dt * 5)); if (free - away < .005) away = free; else dirty = true; }
   const k = away / BEHIND;
   camera.position.set(me.x + dir.x * k, AIM + dir.y * k, me.z + dir.z * k); camera.rotation.set(me.pitch, me.yaw, 0);
-  you.root.visible = reflection.root.visible = shade.visible = away > .6 && me.lean < .3; if (me.sat > .5) shade.visible = false;
-  for (const f of [you, reflection]) { f.root.position.set(me.x, 0, me.z); f.pose(me.heading, me.steps, me.go, me.yaw, me.sat && { sit: me.sat, draw: me.sat, busy: 0 }); }
+  you.root.visible = shade.visible = away > .6 && me.lean < .3; if (me.sat > .5) shade.visible = false;
+  you.root.position.set(me.x, 0, me.z); you.pose(me.heading, me.steps, me.go, me.yaw, me.sat && { sit: me.sat, draw: me.sat, busy: 0 });
   shade.position.x = me.x; shade.position.z = me.z;
   if (me.lean) {                                            // sitting: lean over the paper
     const k = me.lean * me.lean * (3 - 2 * me.lean), s = seat, far = .62, down = 1.3;
@@ -135,7 +129,7 @@ function hang(list, light) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
     g.setAttribute('uv1', new THREE.Float32BufferAttribute(u.map((v, k) => ((k % 2 ? cy : cx) + .08 + .84 * v) / 8), 2));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: blank, lightMap: light, lightMapIntensity: Math.PI / .8, transparent: a.alpha, depthWrite: !a.alpha }));
-    m.renderOrder = a.alpha ? i : 0; m.visible = !a.alpha; scene.add(m); m.matrixAutoUpdate = false;
+    m.renderOrder = a.alpha ? i : 0; m.visible = !a.alpha; scene.add(reflects(m)); m.matrixAutoUpdate = false;
     const [p, q, , s] = a.at.map(v => new THREE.Vector3(...v)), mid = p.clone().add(new THREE.Vector3(...a.at[2])).multiplyScalar(.5);
     const front = q.clone().sub(p).cross(s.clone().sub(p)).normalize();
     if (a.show) { Object.assign(m.userData, { show: a.show, mid, front, tile: +(a.img.match(/paper-\d-(\d)/)?.[1] ?? 0), step: a.show.startsWith('paper') ? 1.45 : a.at[2][1] - a.at[0][1] < .4 ? .8 : 1.15 }); art.push(m); }
@@ -367,6 +361,7 @@ function frame(now) {
   placeCamera(dt); const seen = showCrowd(camera, me.yaw); placeBubble();
   if (!mine && !seen && !crowdSeen) { ran = false; return; }
   crowdSeen = seen;
+  if (me.lean < .9) drawMirror(renderer, scene, camera);
   renderer.render(scene, camera);
   if (playing && ran && mine && ms < 1000) measure(ms);
   ran = mine;
@@ -377,6 +372,7 @@ function measure(ms) {
   const fps = 1000 * times.length / times.reduce((a, b) => a + b); times.length = 0;
   // struggling: draw a little softer rather than stutter
   if (fps < 45 && sharp > 1) { sharp = Math.max(1, sharp - .25); renderer.setPixelRatio(sharp); renderer.setSize(stage.clientWidth, stage.clientHeight, false); }
+  else if (fps < 40 && shared.strong.value) { shared.strong.value = 0; dirty = true; }
   showMeter(fps);
 }
 function showMeter(fps) {
@@ -435,4 +431,4 @@ try {
   await build(); readyAfter = performance.now() / 1000;
   $('go').disabled = false; $('go').textContent = 'step in'; dirty = true; requestAnimationFrame(frame); bringPictures();
 } catch (e) { console.error(e); fail('The room didn’t load. Check your connection, then refresh the page.'); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, shared, drawMirror, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
