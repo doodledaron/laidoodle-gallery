@@ -15,8 +15,18 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #how{max-width:30em}
 #stick{position:absolute;width:112px;height:112px;margin:-56px;border:3px solid var(--rim);border-radius:50%;background:#1f35b322;pointer-events:none;opacity:.75}
 #stick span{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--rim)}
-#hint{position:absolute;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);background:var(--rim);padding:10px 16px;border-radius:4px;white-space:nowrap;pointer-events:none}
+#hint{position:absolute;left:50%;top:calc(12px + var(--t));transform:translateX(-50%);background:var(--rim);padding:10px 16px;border-radius:4px;white-space:nowrap;pointer-events:none}
 #meter{position:absolute;top:calc(10px + var(--t));right:calc(10px + var(--r));min-width:44px;min-height:44px;padding:8px 12px;border:0;border-radius:4px;background:var(--rim);color:var(--blue);font:500 15px/1.5 'DM Sans',system-ui,sans-serif;text-align:left;white-space:pre-line;cursor:pointer;font-variant-numeric:tabular-nums}
+#look{position:absolute;right:calc(24px + var(--r));bottom:calc(24px + var(--b))}
+#closer{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;padding:var(--t) var(--r) var(--b) var(--l)}
+#frame{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab}
+#frame:active{cursor:grabbing}
+#strip{position:absolute;left:0;top:0;display:flex;width:max-content;transform-origin:0 0}
+#strip img{display:block;height:100%;width:auto;flex:none;-webkit-user-drag:none;pointer-events:none}
+#soon{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#bar{display:flex;align-items:center;gap:16px;padding:10px 14px}
+#bar p{flex:1}
+#bar .btn{text-decoration:none;white-space:nowrap}
 #turn{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px}
 #turn h2{font-size:26px;line-height:1.2}
 #turn p{max-width:19em}

@@ -1,7 +1,9 @@
-// THE BARE ROOM. Step 1 of the gallery: does walking and looking feel smooth on a real phone?
+// THE GALLERY. Third person: you see your stick figure from behind and walk it around the room.
 // Light and shadows were painted into the pictures beforehand (see blender/), so the phone only draws flat pictures.
 import * as THREE from './vendor/three.module.min.js';
-import { EYE, keepInside, route } from './walk.js';
+import { START, keepInside, route, clearView } from './walk.js';
+import { makeFigure } from './figure.js';
+import { showArt, closeUp } from './pictures.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
@@ -14,7 +16,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 catch (e) { fail('This browser can’t show 3D. Try opening the link in Safari or Chrome.'); throw e; }
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef2f1');
 const camera = new THREE.PerspectiveCamera(55, 1, .08, 40); camera.rotation.order = 'YXZ';
-const me = { x: 8.4, z: 2.5, yaw: 1.2, pitch: -.03 };       // just inside the door, facing down the room
+const me = { ...START, yaw: 1.2, pitch: -.17, heading: 1.2, steps: 0, go: 0 };   // yaw and pitch: where the camera looks. heading: where the figure faces
 
 let sideways = false, sharp = Math.min(devicePixelRatio, 2), dirty = true, playing = false, handTurned = false;
 function resize() {
@@ -27,44 +29,107 @@ function resize() {
   stage.inert = !$('turn').hidden;
   renderer.setPixelRatio(sharp); renderer.setSize(W, H, false);
   camera.aspect = W / H; camera.fov = camera.aspect > 1 ? 55 : 68; camera.updateProjectionMatrix();
-  restStick(); dirty = true;
+  restStick(); if (!$('closer').hidden) place(); dirty = true;
 }
 // a finger position on the screen -> the same position inside the (maybe turned) stage
 const local = e => sideways ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
 
 /* ---------- 2 the room ---------- */
-const floorAndWalls = [];
+const solid = [], art = [];          // what a tap can hit: solid shapes, and pictures you can look at closely
+const loader = new THREE.TextureLoader();
+const picture = async src => { const t = await loader.loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+const get = async (src, as) => { const r = await fetch(src); if (!r.ok) throw new Error(`${src} ${r.status}`); return r[as](); };
 async function build() {
-  const loader = new THREE.TextureLoader();
-  const picture = async name => { const t = await loader.loadAsync(`room/${name}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
-  const [shapes, floor, walls, outside] = await Promise.all([fetch('room/room.json').then(r => { if (!r.ok) throw new Error('room.json ' + r.status); return r.json(); }), picture('floor'), picture('walls'), picture('outside')]);
-  for (const [name, map] of [['floor', floor], ['walls', walls]]) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(shapes[name].pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(shapes[name].uv, 2));
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map })); m.name = name; scene.add(m); floorAndWalls.push(m);
+  const [plan, bin, floor, walls, things, light, outside] = await Promise.all([get('room/room.json', 'json'), get('room/room.bin', 'arrayBuffer'), ...['floor', 'walls', 'things', 'art-light', 'outside'].map(n => picture(`room/${n}.webp`))]);
+  let at = 0;
+  for (const [name, map] of [['floor', floor], ['walls', walls], ['things', things]]) {
+    const { corners, index } = plan.shapes[name], g = new THREE.BufferGeometry();
+    const mm = new Int16Array(bin, at, corners * 3); at += corners * 6;
+    const uv = new Uint16Array(bin, at, corners * 2); at += corners * 4;
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, at, index), 1)); at += index * 2; at += -at & 3;
+    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(mm, v => v / 1000), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map })); m.name = name; scene.add(m); solid.push(m);
   }
   // polished concrete: a second, upside-down room seen faintly through the floor. Costs almost nothing.
-  const [ground, room] = floorAndWalls, mirror = new THREE.Mesh(room.geometry, new THREE.MeshBasicMaterial({ map: walls }));
-  mirror.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vMapUv, 3.5);'); };   // blurry on purpose
-  mirror.scale.y = -1; mirror.position.y = -.004; scene.add(mirror);
-  ground.material.transparent = true; ground.material.opacity = .84;
+  const [ground, ...rest] = solid;
+  for (const m of rest) {
+    const mirror = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ map: m.material.map }));
+    mirror.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vMapUv, 3.5);'); };   // blurry on purpose
+    mirror.scale.y = -1; mirror.position.y = -.004; scene.add(mirror);
+  }
+  ground.material.transparent = true; ground.material.opacity = .84; ground.renderOrder = -1;
   // outside: soft trees by the big window, plain daylight behind the high one
   outside.wrapS = THREE.MirroredRepeatWrapping; outside.repeat.x = 4;
   const trees = new THREE.Mesh(new THREE.PlaneGeometry(38, 5.3), new THREE.MeshBasicMaterial({ map: outside }));
   trees.position.set(-11.6, 1.75, -1.15); trees.rotation.y = Math.PI / 2;
   const daylight = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), new THREE.MeshBasicMaterial({ color: '#eef2f1' }));
   daylight.position.set(3, 1.95, 4.0); daylight.rotation.y = Math.PI; scene.add(trees, daylight);
-  scene.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
+  for (const o of scene.children) if (o.isMesh && o !== shade) { o.updateMatrix(); o.matrixAutoUpdate = false; }
+  hang(plan.art, light);
   renderer.compile(scene, camera);
+}
+/* you, and your reflection in the floor */
+const you = makeFigure(), reflection = makeFigure(), below = new THREE.Group();
+below.scale.y = -1; below.add(reflection.root); scene.add(you.root, below, new THREE.HemisphereLight('#ffffff', '#9a93a8', 2.6));
+const sun = new THREE.DirectionalLight('#fff6e8', 1.3); sun.position.set(2, 5, 6); scene.add(sun);
+const shade = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, 'rgba(40,34,30,.5)'); f.addColorStop(.45, 'rgba(40,34,30,.2)'); f.addColorStop(1, 'rgba(40,34,30,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.75, .75), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .02; m.renderOrder = -.5; scene.add(m); return m;
+})();
+/* the camera floats behind your shoulder, and comes closer when a wall is in the way */
+const BEHIND = 3.1, SIDE = .4, AIM = 1.2; let away = BEHIND;
+function placeCamera(dt) {
+  const cy = Math.cos(me.yaw), sy = Math.sin(me.yaw), cp = Math.cos(me.pitch), sp = Math.sin(me.pitch);
+  const dir = { x: cy * SIDE + sy * cp * BEHIND, y: -sp * BEHIND + .12, z: -sy * SIDE + cy * cp * BEHIND };       // from the figure's head to the camera
+  const free = clearView({ x: me.x, y: AIM, z: me.z }, dir) * BEHIND;
+  if (free < away) away = free; else if (away < free) { away += (free - away) * (1 - Math.exp(-dt * 5)); if (free - away < .005) away = free; else dirty = true; }
+  const k = away / BEHIND;
+  camera.position.set(me.x + dir.x * k, AIM + dir.y * k, me.z + dir.z * k); camera.rotation.set(me.pitch, me.yaw, 0);
+  you.root.visible = reflection.root.visible = shade.visible = away > .6;
+  for (const f of [you, reflection]) { f.root.position.set(me.x, 0, me.z); f.pose(me.heading, me.steps, me.go, me.yaw); }
+  shade.position.x = me.x; shade.position.z = me.z;
+}
+/* pictures: flat, with the room's own light on them. They arrive after the room, so you never wait for them */
+const waiting = [];
+function hang(list, light) {
+  light.channel = 1;
+  const blank = new THREE.DataTexture(new Uint8Array([247, 242, 230, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true;
+  list.forEach((a, i) => {
+    const g = new THREE.BufferGeometry(), cx = a.light % 8, cy = a.light >> 3, u = [0, 0, 1, 0, 1, 1, 0, 1];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(a.at.flat(), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+    g.setAttribute('uv1', new THREE.Float32BufferAttribute(u.map((v, k) => ((k % 2 ? cy : cx) + .08 + .84 * v) / 8), 2));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: blank, lightMap: light, lightMapIntensity: Math.PI / .8, transparent: a.alpha, depthWrite: !a.alpha }));
+    m.renderOrder = a.alpha ? i : 0; m.visible = !a.alpha; scene.add(m); m.matrixAutoUpdate = false;
+    const [p, q, , s] = a.at.map(v => new THREE.Vector3(...v)), mid = p.clone().add(new THREE.Vector3(...a.at[2])).multiplyScalar(.5);
+    const front = q.clone().sub(p).cross(s.clone().sub(p)).normalize();
+    if (a.show) { Object.assign(m.userData, { show: a.show, mid, front, tile: +(a.img.match(/paper-\d-(\d)/)?.[1] ?? 0), step: a.show.startsWith('paper') ? 1.45 : a.at[2][1] - a.at[0][1] < .4 ? .8 : 1.15 }); art.push(m); }
+    if (a.img.startsWith('torn/') || showArt) waiting.push([m, a.img]);
+  });
+}
+const loaded = {};
+async function bringPictures() {
+  const near = ([m]) => Math.hypot(m.geometry.attributes.position.getX(0) - me.x, m.geometry.attributes.position.getZ(0) - me.z);
+  waiting.sort((a, b) => near(a) - near(b));
+  const next = async () => {
+    for (let job; (job = waiting.shift());) {
+      const [m, src] = job;
+      try { const t = await (loaded[src] ||= picture(src + '.webp')); renderer.initTexture(t); m.material.map = t; m.visible = true; dirty = true; await new Promise(requestAnimationFrame); }
+      catch (e) { console.warn('picture missing', src); }      // the paper just stays blank
+    }
+  };
+  await Promise.all([next(), next(), next()]);
 }
 
 /* ---------- 3 walking and looking ---------- */
 const keys = new Set(), fingers = new Map(), push = { x: 0, y: 0 }, speed = { x: 0, z: 0 };
-let path = [], walkFinger = null, stuck = 0;
+let path = [], face = null, walkFinger = null, stuck = 0;
 const REACH = 46, PACE = 2.1, TURN = .0052;
 function restStick() { if (walkFinger === null) { stick.style.left = 'calc(88px + var(--l))'; stick.style.top = `calc(100% - 88px - var(--b))`; knob.style.transform = ''; } }
-const look = (dx, dy, k = TURN) => { me.yaw += dx * k; me.pitch = Math.min(1.1, Math.max(-1.1, me.pitch + dy * k)); dirty = true; };
+const look = (dx, dy, k = TURN) => { me.yaw += dx * k; me.pitch = Math.min(.32, Math.max(-.95, me.pitch + dy * k)); dirty = true; };
 
 canvas.addEventListener('pointerdown', e => {
   if (!playing || (e.pointerType === 'mouse' && e.button)) return;
@@ -76,12 +141,12 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => {
   const f = fingers.get(e.pointerId); if (!f) return;
   const p = local(e);
-  if (!f.moved && Math.hypot(p.x - f.x0, p.y - f.y0) > 8) { f.moved = true; hintDone(f.walks ? 'walk' : 'look'); if (f.walks) { path = []; stick.style.left = f.x0 + 'px'; stick.style.top = f.y0 + 'px'; } }
+  if (!f.moved && Math.hypot(p.x - f.x0, p.y - f.y0) > 8) { f.moved = true; hintDone(f.walks ? 'walk' : 'look'); if (f.walks) { path = []; face = null; stick.style.left = f.x0 + 'px'; stick.style.top = f.y0 + 'px'; } }
   if (f.moved && f.walks) {
     const dx = p.x - f.x0, dy = p.y - f.y0, d = Math.hypot(dx, dy), k = Math.min(1, REACH / (d || 1));
     knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
     push.x = dx * k / REACH; push.y = dy * k / REACH;
-  } else if (f.moved) look(p.x - f.x, p.y - f.y);           // the view follows your finger, like dragging a photo
+  } else if (f.moved) { face = null; look(p.x - f.x, p.y - f.y); }          // the view follows your finger, like dragging a photo
   f.x = p.x; f.y = p.y;
 });
 function lift(e) {
@@ -95,14 +160,34 @@ for (const t of ['contextmenu', 'gesturestart']) stage.addEventListener(t, e => 
 const ray = new THREE.Raycaster();
 function walkTo(x, y) {
   ray.setFromCamera(new THREE.Vector2(x / stage.clientWidth * 2 - 1, 1 - y / stage.clientHeight * 2), camera);
-  const hit = ray.intersectObjects(floorAndWalls)[0]; if (!hit) return;
+  const hit = ray.intersectObjects(solid)[0], pic = ray.intersectObjects(art)[0];
+  if (pic && (!hit || pic.distance < hit.distance + .06)) return visit(pic.object, pic.point);
+  if (!hit) return;
   const to = hit.point.clone();
-  if (hit.object.name === 'walls') to.addScaledVector(hit.face.normal, 1.3);      // tap a wall: stop a step back from it, to see it
-  path = route({ x: me.x, z: me.z }, keepInside({ x: to.x, z: to.z })); stuck = 0;
+  if (hit.object.name !== 'floor') to.addScaledVector(hit.face.normal, hit.object.name === 'walls' ? 1.3 : .5);      // tap a wall: stop a step back from it, to see it
+  face = null; go(to);
   if (path.length) hintDone('tap');
 }
+function go(to) { path = route({ x: me.x, z: me.z }, keepInside({ x: to.x, z: to.z })); stuck = 0; }
+/* tap a picture: from far, walk up to it. From near, open it */
+function visit(m, point) {
+  const { mid, front, step, show } = m.userData, spot = show.startsWith('paper') ? point : mid;
+  if (Math.hypot(mid.x - me.x, mid.z - me.z) < step + 1.2 && inView(m) > .5) return openCloser(m);
+  go({ x: spot.x + front.x * step - front.z * .5, z: spot.z + front.z * step + front.x * .5 }); face = { x: spot.x, y: spot.y, z: spot.z, front }; chosen = m;      // half a step to the left, so your head isn't in the way
+}
+// how squarely you are looking at a picture: 1 is straight at it, below 0 is from behind
+function inView(m) {
+  const { mid, front } = m.userData, dx = mid.x - me.x, dz = mid.z - me.z, d = Math.hypot(dx, dz) || 1;
+  return front.x * dx + front.z * dz > 0 ? -1 : (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d;
+}
+let looking = null, chosen = null;      // chosen: the picture you tapped, which wins over its neighbours
+function noticeArt() {
+  let best = null, score = .8;
+  for (const m of art) { const { mid, step } = m.userData; if (Math.hypot(mid.x - me.x, mid.z - me.z) > step + 1) continue; const v = inView(m) + (m === chosen ? .3 : 0); if (v > score) { score = v; best = m; } }
+  if (best !== looking) { looking = best; $('look').hidden = !best; showHint(); }
+}
 const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
-addEventListener('keydown', e => { if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { path = []; hintDone('walk'); } } });
+addEventListener('keydown', e => { if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { path = []; face = null; hintDone('walk'); } } });
 addEventListener('keyup', e => keys.delete(e.code));
 function letGo() { keys.clear(); fingers.clear(); walkFinger = null; push.x = push.y = 0; restStick(); }
 addEventListener('blur', letGo);
@@ -119,10 +204,22 @@ function step(dt) {
     if (d < .06) { path.shift(); }
     else { const v = Math.min(PACE, path.length > 1 ? PACE : d * 3 + .15); vx = dx / d * v; vz = dz / d * v; }
   }
+  if (face && !path.length) {                               // arrived: turn to face the picture
+    const a = Math.atan2(face.front.x, face.front.z), d = Math.atan2(Math.sin(a - me.yaw), Math.cos(a - me.yaw)), up = Math.atan2(face.y - AIM - .12, Math.hypot(me.x - face.x, me.z - face.z) + BEHIND) - me.pitch, k = 1 - Math.exp(-dt * 7);
+    me.yaw += d * k; me.pitch += up * k; dirty = true; if (Math.abs(d) + Math.abs(up) < .01) face = null;
+  }
+  // the camera drifts round behind you: gently when you steer with one thumb, more when you tapped somewhere
+  if (path.length && Math.hypot(vx, vz) > .3 && !fingers.size) { const a = Math.atan2(-vx, -vz) - me.yaw; me.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 1.6)); me.pitch += (-.17 - me.pitch) * (1 - Math.exp(-dt * 1.6)); }
+  else if (sx) me.yaw -= sx * .55 * dt;
   const ease = path.length ? 1 : 1 - Math.exp(-dt * 11);
   speed.x += (vx - speed.x) * ease; speed.z += (vz - speed.z) * ease;
-  if (Math.hypot(speed.x, speed.z) < .01) { speed.x = speed.z = 0; return; }
-  const was = { x: me.x, z: me.z }; me.x += speed.x * dt; me.z += speed.z * dt; keepInside(me);
+  const pace = Math.hypot(speed.x, speed.z), want = Math.min(1, pace / 1.2), k = 1 - Math.exp(-dt * 10);
+  if (Math.abs(want - me.go) > .004) { me.go += (want - me.go) * k; dirty = true; } else me.go = want;
+  const facing = pace > .1 ? Math.atan2(-speed.x, -speed.z) : face && !path.length ? Math.atan2(me.x - face.x, me.z - face.z) : null;
+  if (facing !== null) { const a = Math.atan2(Math.sin(facing - me.heading), Math.cos(facing - me.heading)); if (Math.abs(a) > .002) { me.heading += a * k; dirty = true; } }
+  if (pace < .01) { speed.x = speed.z = 0; return; }
+  const was = { x: me.x, z: me.z }; me.x += speed.x * dt; me.z += speed.z * dt; if (!path.length) keepInside(me, was);
+  me.steps = (me.steps + Math.hypot(me.x - was.x, me.z - was.z) * 4.6) % (Math.PI * 2);      // feet move only as far as you do
   if (path.length && Math.hypot(me.x - was.x, me.z - was.z) < .1 * dt && (stuck += dt) > .4) path = [];
   dirty = true;
 }
@@ -136,7 +233,8 @@ function frame(now) {
   if (playing) step(dt);
   if (!dirty) { ran = false; return; }
   dirty = false;
-  camera.position.set(me.x, EYE, me.z); camera.rotation.set(me.pitch, me.yaw, 0);
+  if (playing) noticeArt();
+  placeCamera(dt);
   renderer.render(scene, camera);
   if (playing && ran && ms < 1000) measure(ms);
   ran = true;
@@ -157,12 +255,43 @@ function showMeter(fps) {
 meter.onclick = () => { wide = !wide; meter.setAttribute('aria-expanded', wide); showMeter(); };
 
 /* ---------- 5 one small hint at a time ---------- */
-const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thumb: drag to look around'], ['tap', 'or tap the floor to walk there']]
-  : [['look', 'drag to look around'], ['walk', 'W A S D or the arrow keys to walk'], ['tap', 'or click the floor to walk there']];
+const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thumb: drag to look around'], ['tap', 'tap the floor or a picture to walk there']]
+  : [['look', 'drag to look around'], ['walk', 'W A S D or the arrow keys to walk'], ['tap', 'click the floor or a picture to walk there']];
 function hintDone(what) { const i = hints.findIndex(h => h[0] === what); if (i < 0) return; hints.splice(i, 1); setTimeout(showHint, 700); }
-function showHint() { $('hint').hidden = !hints.length; if (hints.length) $('hint').textContent = hints[0][1]; }
+function showHint() { $('hint').hidden = !hints.length || !!looking; if (hints.length) $('hint').textContent = hints[0][1]; }
 
-/* ---------- 6 start ---------- */
+/* ---------- 6 look closer ---------- */
+const closer = $('closer'), strip = $('strip'), view = { x: 0, y: 0, zoom: 1 };
+function openCloser(m) {
+  const c = closeUp(m.userData.show), many = c.files.length > 1, seen = showArt || c.ours;
+  letGo(); path = []; playing = false; closer.hidden = false;
+  $('name').textContent = c.title; $('soon').hidden = seen; $('soon').textContent = 'This one isn’t hung up yet. Come back soon.';
+  $('more').hidden = !c.link; if (c.link) [$('more').textContent, $('more').href] = c.link;
+  $('tip').hidden = !seen; $('tip').textContent = (many ? 'drag along the paper, ' : '') + (touch ? 'tap to zoom' : 'click to zoom');
+  strip.replaceChildren(...(seen ? c.files : []).map((src, i) => { const im = new Image(); im.alt = many ? `${c.title}, part ${i + 1} of ${c.files.length}` : c.title || 'a doodle'; im.draggable = false; im.onload = () => place(); im.src = src; return im; }));
+  Object.assign(view, { x: 0, y: 0, zoom: 1, start: many ? m.userData.tile : null });
+  place(); $('back').focus({ preventScroll: true });
+}
+function place() {
+  const W = $('frame').clientWidth, H = $('frame').clientHeight; strip.style.height = H * view.zoom + 'px';
+  const one = strip.children.length === 1 && strip.firstChild; if (one && one.naturalWidth) strip.style.height = Math.min(H, W * one.naturalHeight / one.naturalWidth) * view.zoom + 'px';
+  const w = strip.offsetWidth, h = strip.offsetHeight, hold = (v, size, box) => size <= box ? (box - size) / 2 : Math.min(0, Math.max(box - size, v));
+  if (view.start !== null && [...strip.children].every(i => i.naturalWidth)) { view.x = W / 2 - w * (view.start + .5) / strip.children.length; view.start = null; }
+  view.x = hold(view.x, w, W); view.y = hold(view.y, h, H); strip.style.transform = `translate(${view.x}px,${view.y}px)`;
+}
+function closeCloser() { if (closer.hidden) return; closer.hidden = true; strip.replaceChildren(); playing = true; dirty = true; canvas.focus({ preventScroll: true }); }
+let drag = null;
+$('frame').addEventListener('pointerdown', e => { if (drag) return; const p = local(e); drag = { id: e.pointerId, ...p, x0: p.x, y0: p.y, moved: false }; try { $('frame').setPointerCapture(e.pointerId); } catch {} });
+$('frame').addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e); if (Math.hypot(p.x - drag.x0, p.y - drag.y0) > 8) drag.moved = true; if (drag.moved) { view.x += p.x - drag.x; view.y += p.y - drag.y; place(); } drag.x = p.x; drag.y = p.y; });
+for (const t of ['pointerup', 'pointercancel']) $('frame').addEventListener(t, e => {
+  if (!drag || e.pointerId !== drag.id) return; const { moved, x, y } = drag; drag = null; if (moved || t !== 'pointerup' || !strip.children.length) return;
+  const old = view.zoom; view.zoom = old > 1 ? 1 : 2.2; const k = view.zoom / old, px = x - $('frame').offsetLeft, py = y - $('frame').offsetTop;
+  view.x = px - (px - view.x) * k; view.y = py - (py - view.y) * k; place();
+});
+closer.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeCloser(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { view.x += e.key === 'ArrowLeft' ? 160 : -160; place(); } });
+$('back').onclick = closeCloser; $('look').onclick = () => looking && openCloser(looking);
+
+/* ---------- 7 start ---------- */
 $('how').textContent = touch ? 'Left thumb walks, right thumb looks around.' : 'Drag to look around. W A S D or the arrow keys to walk.';
 $('turned').onclick = () => { handTurned = true; resize(); };
 $('go').onclick = () => { playing = true; $('intro').classList.add('gone'); $('intro').inert = true; stick.hidden = !touch; meter.hidden = false; showMeter(); showHint(); canvas.tabIndex = -1; canvas.focus({ preventScroll: true }); };
@@ -170,6 +299,6 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); playing =
 addEventListener('resize', resize); resize();
 try {
   await build(); readyAfter = performance.now() / 1000;
-  $('go').disabled = false; $('go').textContent = 'step in'; dirty = true; requestAnimationFrame(frame);
+  $('go').disabled = false; $('go').textContent = 'step in'; dirty = true; requestAnimationFrame(frame); bringPictures();
 } catch (e) { console.error(e); fail('The room didn’t load. Check your connection, then refresh the page.'); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get path() { return path; }, get dirty() { return dirty; }, renderer };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };

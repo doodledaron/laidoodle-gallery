@@ -2,13 +2,14 @@
 
 A quiet 3D room you can walk around in a phone, tablet or computer browser, for [laidoodle](https://laidoodle.my), a doodling club in Kuala Lumpur.
 
-**Now: step 1, the bare room.** It only tests one thing: does walking and looking feel smooth on a real phone?
-Next: furniture and doodles, then the characters, then scribbling at the long table, and drinks last.
+**Now: step 2, the furnished room, in third person.** You see your stick figure from behind, walk it around, and look closer at what hangs there.
+Next: the characters, then scribbling at the long table, and drinks last.
 
 ## Play
 
 - Phone and tablet: played sideways. Left thumb walks, right thumb looks around, or tap the floor to walk there.
 - Computer: drag to look, W A S D or the arrow keys to walk, or click the floor.
+- Tap a picture to walk up to it, then "look closer".
 - The small `fps` label shows how smoothly it runs. Tap it for more. 60 is perfect, 30 or more is fine.
 
 ## Run it on your computer
@@ -24,13 +25,18 @@ Then open http://localhost:8773. There is nothing to install or build.
 | File | What it does |
 |---|---|
 | `main.js` | the room, the thumbs, the loop that draws it |
-| `walk.js` | where you can walk, and the way round things |
+| `figure.js` | the stick figure and how it walks |
+| `walk.js` | where you can walk, the way round things, and where the camera fits |
+| `pictures.js` | the words for each picture, and whether people's doodles are public yet |
 | `style.css`, `index.html` | the start screen, the "turn your phone" screen |
 | `room/` | the room's shape and its pictures, with the light already painted in |
-| `blender/` | makes the files in `room/`: `bake.py` for `outside`, `floor` and `walls`, then `pack.py` |
+| `blender/` | makes the files in `room/`: `bake.py` for `outside`, `floor` and `walls`, `things` and `art`, then `pack.py`. `furniture.py` says where everything stands. `pictures.py` makes the web-sized pictures |
+| `torn/` | laidoodle's own torn paper, signs and tags |
 | `vendor/` | three.js 0.188 (MIT) |
 
 1 unit is 1 metre. The room is 20 × 7.5 × 3.4 m.
+
+`art/` holds people's doodles and group photos. It stays on Daron's computer until their owners say yes; until then the public room shows blank paper there. Open http://localhost:8773/?public to see what visitors see.
 
 `not-published/` stays on Daron's computer: earlier previews and the paper-world demo, which hold photos of people and doodles that still need their owners' OK.
 

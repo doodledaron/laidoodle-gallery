@@ -1,5 +1,5 @@
 # THE ROOM, modelled in metres, and its light painted into pictures.
-# usage (python with bpy 5): bake.py <samples> <size> floor|walls|outside     then: pack.py
+# usage (python with bpy 5): bake.py <samples> <size> floor|walls|things|art|outside     then: pack.py
 import bpy, sys, math, random
 from mathutils import Vector as V, Matrix
 R=__file__.rsplit('/',1)[0]+'/'; T=R+'tex/'
@@ -121,6 +121,8 @@ PX=-1.4; PY0,PY1=-1.65,2.05
 box((PX,(PY0+PY1)/2,1.3),(.18,PY1-PY0,2.6),lime,.004)
 
 box((8.45,-Y+.03,1.05),(1.0,.05,2.1),dk,0); box((8.05,-Y+.09,1.02),(.03,.08,.03),black,0)
+SHELL=[o for o in D.objects if o.type=='MESH' and o.data.materials[0].name!='glow']
+import os; exec(compile(open(R+'furniture.py').read(),'furniture.py','exec'))
 g1,g2=mat('tree1','#7f9a70',.9),mat('tree2','#64805a',.9)
 for i in range(40): ball((-14-random.random()*3,-4+random.random()*10,random.uniform(-.6,1.9)),random.uniform(.5,1.1),random.choice([g1,g2]))
 for o in [o for o in D.objects if o.data and getattr(o.data,'materials',None) and o.data.materials[0] in (g1,g2)]:
@@ -149,7 +151,7 @@ def save(img,name):
 if part=='outside':                         # what you see through the big window: trees, painted onto one flat picture
     cam=D.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale=9; co=D.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co; co.location=(-10.5,1.15,1.7); co.rotation_euler=(math.pi/2,0,math.pi/2)
     sc.render.resolution_x,sc.render.resolution_y=size,size*5//9; sc.render.filepath=OUT+'outside.png'; bpy.ops.render.render(write_still=True); print('SAVED outside'); raise SystemExit
-shell=[o for o in D.objects if o.type=='MESH' and not is_out(o)]
+shell=SHELL
 for o in shell:
     o.modifiers.clear(); o.data=o.data.copy()
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
@@ -167,15 +169,33 @@ for o in shell:                              # throw away faces nobody can ever 
     bmesh.ops.delete(bm,geom=dead,context='FACES'); bm.to_mesh(o.data); bm.free()
 floor=shell[0]; rest=[o for o in shell[1:] if len(o.data.polygons)]
 bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in rest]; bpy.context.view_layer.objects.active=rest[0]; bpy.ops.object.join(); room=bpy.context.object
-tgt={'floor':floor,'walls':room}[part]
+def join(obs):
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active=obs[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); return bpy.context.object
+things=join(THINGS); bm=bmesh.new(); bm.from_mesh(things.data)                 # drop faces that touch the floor or a wall
+bmesh.ops.delete(bm,geom=[f for f in bm.faces for p in [f.calc_center_median()] if (f.normal.z<-.9 and p.z<.03) or abs(p.x)>X-.004 or abs(p.y)>Y-.004],context='FACES'); bm.to_mesh(things.data); bm.free(); things.data.set_sharp_from_angle(angle=.75)
+if part=='art':                                                              # only the light that falls on each picture, in an 8 x 8 grid
+    out_=[]; white=D.materials.new('w8'); white.use_nodes=True; white.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.8,.8,1); white.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=1
+    assert len(ART)<=64,len(ART)
+    for k,(o,info) in enumerate(ART):
+        bpy.context.view_layer.update(); me=o.data; me.materials.clear(); me.materials.append(white); u0=me.uv_layers[0]; L=me.uv_layers.new(name='bake'); u0=me.uv_layers[0]; cx0,cy0=k%8,k//8; P={}
+        for l in me.loops:
+            a=tuple(round(q) for q in u0.data[l.index].uv); L.data[l.index].uv=((cx0+.06+.88*a[0])/8,(cy0+.06+.88*a[1])/8); v=o.matrix_world@me.vertices[l.vertex_index].co; P[a]=[round(v.x,4),round(v.z,4),round(-v.y,4)]
+        out_.append(dict(info,at=[P[(0,0)],P[(1,0)],P[(1,1)],P[(0,1)]],light=k)); me.uv_layers.remove(me.uv_layers[0])
+    json.dump(out_,open(OUT+'hang.json','w'),separators=(',',':')); print('ART',len(out_)); tgt=join([o for o,_ in ART]); tgt.visible_shadow=tgt.visible_diffuse=tgt.visible_glossy=False
+else:
+    for o,_ in ART: D.objects.remove(o)
+    tgt={'floor':floor,'walls':room,'things':things}[part]
 bpy.ops.object.select_all(action='DESELECT'); tgt.select_set(True); bpy.context.view_layer.objects.active=tgt
-while tgt.data.uv_layers: tgt.data.uv_layers.remove(tgt.data.uv_layers[0])
-uv=tgt.data.uv_layers.new(name='bake')
+if part!='art':
+    while tgt.data.uv_layers: tgt.data.uv_layers.remove(tgt.data.uv_layers[0])
+    tgt.data.uv_layers.new(name='bake')
+uv=tgt.data.uv_layers['bake']
 if part=='floor':
     for l in tgt.data.loops: v=tgt.data.vertices[l.vertex_index].co; uv.data[l.index].uv=((v.x+X)/W,(v.y+Y)/DP)
     w_,h_=size,size*3//8
+elif part=='art': w_=h_=size
 else:
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.0,island_margin=.003,area_weight=0,correct_aspect=True,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); w_=h_=size
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.0,island_margin=.003 if part=='walls' else .0012,area_weight=0,correct_aspect=True,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); w_=h_=size
 # the shape is saved before baking, so the picture and the shape always match
 m=tgt.data; m.calc_loop_triangles(); uv=m.uv_layers['bake']; pos=[];uvs=[]
 for tr in m.loop_triangles:
@@ -184,5 +204,5 @@ json.dump(dict(pos=pos,uv=uvs),open(OUT+part+'.json','w'),separators=(',',':'));
 img=D.images.new('bake',w_,h_,float_buffer=True,alpha=False)
 for m in tgt.data.materials:
     n=m.node_tree.nodes; t=n.new('ShaderNodeTexImage'); t.image=img; n.active=t; t.select=True
-b=sc.render.bake; b.margin=10; b.use_pass_glossy=False; b.use_pass_transmission=False
+b=sc.render.bake; b.margin=10 if part!='things' else 4; b.use_pass_glossy=False; b.use_pass_transmission=False
 bpy.ops.object.bake(type='COMBINED'); save(img,part)

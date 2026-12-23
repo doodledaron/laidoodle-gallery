@@ -1,0 +1,141 @@
+# THE FURNITURE AND THE ART, in metres. bake.py reads this file; positions come from the Figma floor plan.
+random.seed(7); ART=[]; _before=set(o.name for o in D.objects)
+def box(c,s,m,bevel=0,rz=0):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=c,rotation=(0,0,rz)); o=bpy.context.object; o.scale=s; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); return fin(o,m)
+def cyl(c,r,h,m,bevel=0,r2=None,v=None):
+    bpy.ops.mesh.primitive_cone_add(vertices=v or (12 if r<.06 else 24 if r<.3 else 48),radius1=r,radius2=r if r2 is None else r2,depth=h,location=c); return fin(bpy.context.object,m,smooth=True)
+def rod(a,b,r,m):
+    a,b=V(a),V(b); o=cyl((a+b)/2,r,(b-a).length,m,v=5 if r<.008 else 8); o.rotation_euler=(b-a).to_track_quat('Z','Y').to_euler(); return o
+def ball(c,r,m,s=(1,1,1)):
+    k=(20,12) if r>.15 and s==(1,1,.9) else (10,6) if r>.03 else (6,4)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=c,segments=k[0],ring_count=k[1]); o=bpy.context.object; o.scale=s; return fin(o,m,smooth=True)
+def soft(c,s,m,rz=0,rx=0):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=c,rotation=(rx,0,rz)); o=bpy.context.object; o.scale=s; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    x=o.modifiers.new('b','BEVEL'); x.width=min(s)*.42; x.segments=2; x=o.modifiers.new('s','SUBSURF'); x.levels=x.render_levels=1; return fin(o,m,smooth=True)
+def torus(loc,R_,r,m,rot=(0,0,0)): bpy.ops.mesh.primitive_torus_add(location=loc,rotation=rot,major_radius=R_,minor_radius=r,major_segments=20,minor_segments=5); fin(bpy.context.object,m,smooth=True)
+def picsize(img):
+    for d in ('torn','art'):
+        p=R+'../'+d+'/'+img.replace('.png','.webp')
+        if os.path.exists(p): return d,D.images.load(p,check_existing=True).size
+    raise SystemExit('missing picture '+img)
+def pic(img,c,w,h,face,tilt=0,alpha=False,rough=.8,name=None,show=None):
+    """a flat picture. show: what 'look closer' opens"""
+    bpy.ops.mesh.primitive_plane_add(size=1,location=c); o=bpy.context.object; o.scale=(w,h,1)
+    f=V(face).normalized(); x=V((0,0,1)).cross(f).normalized(); u=f.cross(x)
+    o.rotation_euler=(Matrix((x,u,f)).transposed()@Matrix.Rotation(tilt,3,'Z')).to_euler(); o.data.materials.append(sheet)
+    ART.append((o,dict(img=picsize(img)[0]+'/'+img.replace('.png',''),alpha=alpha,show=show))); return o
+def mug(x,y,z,m=ceramic,full=True):
+    cyl((x,y,z+.047),.036,.094,m,.004,r2=.042); 
+    if full: cyl((x,y,z+.0935),.036,.003,coffee)
+    torus((x+.047,y,z+.05),.025,.006,m,(math.pi/2,0,0))
+def pen(x,y,z,a,m):
+    d=V((math.cos(a),math.sin(a),0)); p=V((x,y,z+.007)); rod(p,p+d*.105,.0065,white); rod(p+d*.105,p+d*.145,.0072,m)
+def cup(x,y,z):
+    cyl((x,y,z+.05),.04,.1,ceramic,.004)
+    for i in range(8):
+        a=i*.8; r=.02; rod((x+r*math.cos(a),y+r*math.sin(a),z+.06),(x+2.1*r*math.cos(a),y+2.1*r*math.sin(a),z+.165+.01*(i%3)),.0062,[marker,pink,tang,leaf,dark,pink,marker,tang][i])
+def plant(x,y,z,s,n=13,pot=terra):
+    cyl((x,y,z+.14*s),.11*s,.28*s,pot,.01,r2=.15*s); cyl((x,y,z+.275*s),.135*s,.01,coffee)
+    for i in range(n):
+        a=i*2.4; ln=s*random.uniform(.55,1.0); lean=random.uniform(.25,.8); b=V((x,y,z+.28*s)); d=V((math.cos(a)*lean,math.sin(a)*lean,1)).normalized(); e=b+d*ln*.75
+        rod(b,e,.006*s,leaf); o=ball(e+d*.13*s,.17*s,leaf,(.52,1,.05)); o.rotation_euler=(V((d.x,d.y,.35)).to_track_quat('Y','Z')).to_euler()
+# framed doodles on the partition
+def frame(img,y,z,w,h,ar):
+    x=PX+.09; box((x+.015,y,z),(.03,w,h),dk,.003); box((x+.028,y,z),(.01,w-.04,h-.04),sheet,0); iw=w-.2; ih=iw/ar
+    if ih>h-.2: ih=h-.2; iw=ih*ar
+    pic(img,(x+.036,y,z),iw,ih,(1,0,0),show=img[:-4])
+for a in [('big-eye2.png',1.5,1.55,.86,.7,679/490),('rainbow-house.png',.6,1.55,.86,.72,585/422),('firework2.png',-.25,1.55,.68,.68,380/350),('ink-eye.png',-1.1,1.55,.8,.62,490/295)]: frame(*a)
+# the two long papers, each in 4 pieces so phones can hold them
+PH=.95
+for n,cx_,ar in ((1,4.45,10089/1064),(2,-5.75,9056/1064)):
+    L_=PH*ar
+    for i in range(4): pic(f'paper-{n}-{i}.png',(cx_-L_/2+L_*(i+.5)/4,Y-.03,1.5),L_/4,PH,(0,-1,0),show=f'paper-{n}')
+    for k in (-1,1): box((cx_,Y-.035,1.5+k*PH/2),(L_+.06,.03,.03),dk)
+_lay=[0]
+def tp(n,side,u,z,w,tilt=0):
+    '''torn paper on a wall. side: back, left, right, front, partR (drawing side), partL (art side)'''
+    q=picsize(n+'.png')[1]; _lay[0]+=1; e=.006+.0035*(_lay[0]%9)
+    c,f={'back':((u,Y-e,z),(0,-1,0)),'front':((u,-Y+e,z),(0,1,0)),'left':((-X+e,u,z),(1,0,0)),'right':((X-e,u,z),(-1,0,0)),'partR':((PX+.09+e*.5,u,z),(1,0,0)),'partL':((PX-.09-e,u,z),(-1,0,0))}[side]
+    pic(n+'.png',c,w,w*q[1]/q[0],f,tilt=tilt,alpha=True,rough=.9)
+tp('t-blue','back',2.35,2.55,1.15,.05); tp('t-pink2','back',4.6,2.4,1.5,-.04); tp('t-long','back',3.4,2.58,2.9,.012); tp('laidoodle-wordmark','back',3.4,2.58,1.75,.012)
+tp('t-scrap','partR',.35,1.5,2.9,.02); tp('t-pink','partR',1.55,2.12,.62,-.06); tp('t-blue2','partR',-1.2,.72,.72,.05); tp('t-scrap2','partR',-.75,.55,.6,-.08)
+tp('t-blue','left',-1.55,1.95,1.05,-.05); tp('t-pink','left',-3.05,1.6,.85,.07); tp('t-mark','left',-2.3,1.9,1.2,.03)
+tp('t-pink2','back',-8.6,2.55,1.3,.05); tp('t-scrap','back',-7.7,2.55,1.2,-.03); tp('t-blue2','back',-2.6,2.5,.5,.08); tp('t-tang','back',-2.2,2.3,.3,-.1)
+tp('t-scrap','front',-4.6,1.95,1.7,.03); tp('t-blue','front',-3.3,2.1,1.0,-.05); tp('t-pink','front',-5.7,1.7,.7,.08)
+tp('t-scrap','right',1.2,1.5,2.7,.02); tp('t-blue','right',-1.5,1.05,1.15,-.05); tp('t-pink','right',2.7,2.1,.8,.06)
+# scribble table
+TX,TY,TL,TW,TH=4.0,.45,5.6,1.1,.74
+box((TX,TY,TH-.02),(TL,TW,.04),ply,.006)
+for sx in (-1,0,1):
+    for sy in (-1,1): box((TX+sx*(TL/2-.25),TY+sy*(TW/2-.12),(TH-.04)/2),(.07,.07,TH-.04),dk,.004)
+    box((TX+sx*(TL/2-.25),TY,TH-.1),(.05,TW-.2,.08),dk,.004)
+box((TX,TY,TH+.002),(5.2,.8,.003),sheet,0)
+for i,(px,py,a,m) in enumerate([(3.1,.2,.4,marker),(3.25,.16,.7,pink),(5.0,.75,2.6,dark),(5.6,.1,.2,tang)]): pen(px,py,TH,a,m)
+mug(2.4,.82,TH,stone); mug(6.2,.05,TH,stone)
+def stool(x,y,h=.45):
+    cyl((x,y,h),.17,.04,dk,.012)
+    for a in (.785,2.356,3.927,5.498): rod((x+.11*math.cos(a),y+.11*math.sin(a),h),(x+.17*math.cos(a),y+.17*math.sin(a),0),.017,dk)
+    torus((x,y,.17),.15,.011,dk)
+for x in (1.9,3.3,4.7,6.1): stool(x,1.27); stool(x,-.37)
+leg=dk
+def chair(x,y,rz):
+    M=Matrix.Translation((x,y,0))@Matrix.Rotation(rz,4,'Z'); w=lambda *p:tuple(M@V(p)); box(w(0,0,.45),(.43,.42,.03),dk,.012,rz)
+    for sx in (-1,1): rod(w(sx*.17,.17,.44),w(sx*.19,.2,0),.016,dk); rod(w(sx*.19,-.24,0),w(sx*.18,-.18,.45),.016,dk); rod(w(sx*.18,-.18,.45),w(sx*.19,-.27,.86),.016,dk)
+    for z,yy in ((.8,-.255),(.66,-.23)): box(w(0,yy,z),(.38,.018,.085),dk,.008,rz)
+chair(.92,.45,-math.pi/2); chair(7.08,.45,math.pi/2)
+def lampat(x,y,h=1.35):
+    cyl((x,y,.012),.12,.024,black); rod((x,y,0),(x,y,h),.01,black); ball((x,y,h),.17,lampm,(1,1,.9)); L=D.lights.new('l','POINT'); L.energy=22; L.color=(1,.8,.56); L.shadow_soft_size=.17; o=D.objects.new('l',L); sc.collection.objects.link(o); o.location=(x,y,h-.25)
+lampat(.6,-.5); lampat(.6,1.5); lampat(7.4,1.5); lampat(-9.4,-.95,1.2)
+# window seat, shelf, floor corner
+box((-X+.28,1.15,.2),(.56,3.4,.4),lime,.004); box((-X+.29,1.15,.42),(.58,3.4,.04),ply,.006); soft((-X+.29,1.15,.48),(.52,3.2,.08),linen); soft((-X+.17,2.5,.71),(.15,.42,.4),blue_f,rz=.15); 
+RX,RY=-8,-2.35; cyl((RX,RY,.008),1.2,.016,linen,.004,v=64); cyl((RX,RY,.29),.45,.04,dk,.012,v=64)
+for a in (.5,2.6,4.7): rod((RX+.28*math.cos(a),RY+.28*math.sin(a),.28),(RX+.32*math.cos(a),RY+.32*math.sin(a),.02),.02,dk)
+CU=[(.55,blue_f),(2.0,linen),(5.5,pink_f)]
+for a,m in CU: soft((RX+.84*math.cos(a),RY+.84*math.sin(a),.09),(.5,.5,.15),m,rz=a)
+mug(RX+.15,RY+.1,.312,stone); cyl((RX-.12,RY-.05,.4),.05,.18,stone,.02,r2=.03)
+for i,(dx,dy,dz) in enumerate([(.12,.05,.5),(-.1,.08,.62),(.02,-.1,.42)]): rod((RX-.12,RY-.05,.46),(RX-.12+dx,RY-.05+dy,.4+dz),.004,dk); [ball((RX-.12+dx*t,RY-.05+dy*t+.012,.42+dz*t),.02,leaf,(1,.5,1)) for t in (.55,.7,.85,1)]
+box((-X+.17,-2.5,.02),(.3,1.3,.04),dk)
+for z in (.45,.88): box((-X+.17,-2.5,z),(.3,1.3,.03),dk,.004)
+for y in (-3.14,-1.86): box((-X+.17,y,.45),(.3,.03,.9),dk,.004)
+for z in (.04,.465):
+    y=-3.08
+    while y<-2.2:
+        w=random.uniform(.018,.045); h=random.uniform(.2,.31); box((-X+.19,y+w/2,z+h/2),(.2,w*.94,h),random.choice([linen,sheet,stone,moss,clay,sheet]),.002); y+=w
+plant(-6.45,-3.35,0,1.0,11,stone)
+
+pine=mat('pine','#d8b98e',.55,bump=14)
+def easel(x,y,ang,zl,top,img,h):
+    """wooden H easel. ang: where it faces, zl: ledge height, top: mast height, h: picture height"""
+    q=picsize(img)[1]; f=V((math.cos(ang),math.sin(ang),0)); r_=V((-f.y,f.x,0)); w=lambda a,b,z,z0=0:V((x,y,z0+z))+r_*a+f*b
+    k=top/1.6
+    def bar(p,q_,ww=.045,tt=.022):
+        o=box((0,0,0),(ww,tt,(q_-p).length),pine,.006); o.location=(p+q_)/2; d=(q_-p).normalized(); b_=r_ if abs(r_.dot(d))<.9 else V((0,0,1)); sx_=b_-d*b_.dot(d); sx_.normalize(); o.rotation_euler=Matrix((sx_,d.cross(sx_),d)).transposed().to_euler()
+    B=lambda z:-.16*z/top                                     # leans back a little
+    bz=y0[0]
+    for s_ in (-1,1): bar(w(s_*.34*k,0,0,bz),w(s_*.17*k,B(top*.86),top*.86,bz))
+    bar(w(0,B(.12*top)-.012,.1*top,bz),w(0,B(top)-.012,top,bz)); bar(w(0,B(top*.8)-.03,top*.8,bz),w(0,-.5*k,0,bz),.035); bar(w(-.24*k,B(top*.62)-.012,top*.62,bz),w(.24*k,B(top*.62)-.012,top*.62,bz))
+    W_=h*q[0]/q[1]; L=max(.62*k,W_*.8); bar(w(-L/2,B(zl)+.045,zl,bz),w(L/2,B(zl)+.045,zl,bz),.05,.08)
+    n=(f+V((0,0,.1))).normalized(); c=w(0,B(zl+h/2)+.055,zl+.025+h/2,bz); o=box((0,0,0),(W_+.03,h+.03,.014),sheet,.002); o.location=c-n*.009
+    xa=V((0,0,1)).cross(n).normalized(); o.rotation_euler=Matrix((xa,n.cross(xa),n)).transposed().to_euler(); pic(img,tuple(c),W_,h,tuple(n),show=img[:-4])
+y0=[0]
+EASELS=[(235,150,-40,.95,1.75,'garden.png',.5),(330,235,-55,.6,1.3,'yours.png',.55),(225,330,-30,.8,1.5,'teak-table.png',.42),(330,420,-15,.5,1.15,'hopscotch.png',.45),
+ (560,205,-75,.85,1.65,'brown-house2.png',.5),(715,235,-100,.6,1.35,'yours.png',.55),(590,365,-60,.5,1.1,'purple-flower.png',.48),(735,430,-110,.75,1.45,'yours.png',.5)]
+for fx,fy,a,zl,tpz,im,h in EASELS: easel(*F(fx,fy),math.radians(a),zl,tpz,im,h)
+box((-3.9,-Y+.24,.2),(4.2,.46,.4),ply,.006); y0[0]=.4
+for x_,im,h in ((-5.3,'sleepy-eyes.png',.3),(-3.95,'yours.png',.36),(-2.6,'sunflower.png',.32)): easel(x_,-Y+.36,math.pi/2,.16,.66,im,h)
+y0[0]=0
+# memories: prints pegged on one steel rail hung from the ceiling, blank until chosen
+rod((X-.25,-2.35,2.02),(X-.25,2.95,2.02),.012,steel)
+for y in (-2.0,.3,2.6): rod((X-.25,y,2.02),(X-.25,y,H),.006,steel)
+_y=2.75
+for i,(img,w_,h) in enumerate((('m1',.96,.72),('m15',.69,.92),('m2',.69,.92),('m3',.96,.72),('mv1',.96,.72))):
+    y=_y-w_/2; _y-=w_+.17
+    box((X-.25,y,1.97-h/2),(.006,w_+.05,h+.05),sheet,0); pic(img+'.png',(X-.2545,y,1.97-h/2),w_,h,(-1,0,0),show=img)
+    for k in (-.35,.35): box((X-.25,y+k*w_,2.0),(.016,.014,.06),dk,0)
+    pic('c-'+img+'.png',(X-.26-.002*i,y,1.97-h-.12),.72,.72*340/950,(-1,0,0),tilt=(.03,-.04,.025,-.03,.04)[i],alpha=True,rough=.9)
+# small drinks counter
+cx,cy=1.2,-2.93; box((cx,cy,.48),(1.8,.5,.96),lime,.01); box((cx,cy,.98),(1.9,.6,.04),dk,.008)
+for i in range(3): mug(cx-.6+i*.13,cy+.05,1.0,[stone,pink,stone][i],False)
+cyl((cx+.45,cy,1.1),.09,.2,black,.02,r2=.075); cyl((cx+.45,cy,1.215),.05,.03,black)
+
+THINGS=[o for o in D.objects if o.name not in _before and o.type=='MESH' and o not in [a for a,_ in ART]]
