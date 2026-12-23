@@ -24,20 +24,20 @@ const LINES = {
 
 /** art: places worth standing at, each { x, z, front }. say(person, words): shows a speech bubble. sketch(person, dt): draws a bit more of their doodle, true while the pen moves. full(seat): your scribble is there */
 export function makePeople(art, say, sketch = () => true, full = () => false) {
-  const add = (role, color, has, size, at) => ({ role, figure: makeFigure(color, has), size, x: 0, z: 0, heading: 0, steps: Math.random() * 6, go: 0, path: [], at: null, seat: null, sat: 0, doing: 'stand', wait: 0, held: 0, stuck: 0, visits: 0, hush: 0, line: 0, t: Math.random() * 9,
+  const add = (role, color, has, size, at) => ({ role, color, figure: makeFigure(color, has), size, x: 0, z: 0, heading: 0, steps: Math.random() * 6, go: 0, path: [], at: null, seat: null, sat: 0, doing: 'stand', wait: 0, held: 0, stuck: 0, visits: 0, hush: 0, line: 0, t: Math.random() * 9,
     does: { sit: 0, draw: 0, wave: 0, hold: role === 'host' ? 1 : 0, talk: 0, nod: 0, pour: 0, pull: 0, wipe: 0, work: 0 }, waving: 0, nodding: 0, talking: 0, ...at });
   const sitting = (s, wait) => { return { x: s.x, z: s.z, heading: s.heading, seat: s, sat: 1, doing: 'draw', wait }; };
-  const rest = (how, color, size, y, spot, heading) => add('rester', color, [], size, { ...spot, heading, home: heading, doing: 'rest', sat: 1, wait: Infinity, low: y, how, hush: 6, seat: { stand: how === 'lounge' ? { x: -8.9, z: -1.6 } : { x: -7.6, z: 1.1 } } });
+  const rest = (how, color, size, y, spot, heading) => add('rester', color, [], size, { ...spot, heading, home: heading, doing: 'rest', sat: 1, wait: Infinity, low: y, how, hush: 6, seat: { stand: how === 'lounge' ? { x: -11.4, z: -2 } : { x: -9.9, z: 1.9 } } });
   const people = [
-    add('host', BLUE, ['eye'], 1.04, { x: 4.8, z: 1.35, heading: toward({ x: 4.8, z: 1.35 }, { x: 7.3, z: 2.3 }), wait: 7, hush: 1 }),
+    add('host', BLUE, ['eye'], 1.04, { x: 6.9, z: 1.8, heading: toward({ x: 6.9, z: 1.8 }, { x: 9.6, z: 2.8 }), wait: 7, hush: 1 }),
     add('introvert', BLUE, ['headphones', 'pen'], .97, sitting(quiet[0], Infinity)),
     add('introvert', PINK, ['headphones', 'pen'], .94, sitting(quiet[1], Infinity)),
     add('doodler', PINK, ['pen'], 1, sitting(seats[0], 18)),
     add('doodler', BLUE, ['pen'], .93, sitting(seats[1], 40)),
-    add('doodler', PINK, ['pen'], 1.03, { x: -3.6, z: 1, heading: 1.2, wait: 3 }),
-    add('barista', PINK, ['apron'], 1, { x: 3.95, z: 2.86, doing: 'serve' }),       // coffee
-    add('barista', BLUE, ['apron'], 1.02, { x: 2.1, z: 2.86, doing: 'serve' }),      // tea, and the taps
-    rest('hug', PINK, .97, .15, { x: -7.28, z: 1.91 }, 1.0), rest('lean', BLUE, 1, .15, { x: -8.35, z: 1.62 }, .1), rest('lounge', PINK, 1, .53, { x: -9.66, z: -2.05 }, Math.PI),
+    add('doodler', PINK, ['pen'], 1.03, { x: -4.6, z: 1.2, heading: 1.2, wait: 3 }),
+    add('barista', PINK, ['apron'], 1, { x: 3.95, z: 3.81, doing: 'serve' }),       // coffee
+    add('barista', BLUE, ['apron'], 1.02, { x: 2.1, z: 3.81, doing: 'serve' }),      // tea, and the taps
+    rest('hug', PINK, .97, .15, { x: -9.58, z: 2.76 }, 1.0), rest('lean', BLUE, 1, .15, { x: -10.65, z: 2.47 }, .1), rest('lounge', PINK, 1, .53, { x: -12.16, z: -2.5 }, Math.PI),
   ];
   for (const p of people) if (p.seat) p.seat.by = p;
 

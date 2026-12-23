@@ -1,0 +1,91 @@
+/* THE FRONT DOOR: main menu, choosing a doodler, how to play (menu.js). Sizes follow the menu itself (cqw, cqh), never the screen,
+   because the whole game may be turned sideways. Everything starts with menu- */
+@font-face{font-family:'Cheesay';src:url(assets/fonts/cheesay-bold.woff2) format('woff2');font-weight:700;font-display:swap}
+.menu-root{--menu-scrap:#ECE0C8;position:absolute;inset:0;overflow:hidden;background:var(--paper);color:var(--blue);container-type:size;transition:opacity .3s}
+.menu-root.menu-gone{opacity:0;pointer-events:none}
+.menu-root :is(h1,h2,p,ul){margin:0;padding:0}
+.menu-root ul{list-style:none}
+.menu-screen{position:absolute;inset:0;padding:calc(14px + var(--t)) calc(22px + var(--r)) calc(14px + var(--b)) calc(22px + var(--l))}
+
+/* torn paper (scribble.js draws the two edges) */
+.menu-root .torn{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;filter:none}
+.menu-root .torn .rim{fill:var(--rim);stroke:none}
+.menu-root .torn .scrap{fill:var(--menu-scrap);stroke:none}
+.menu-root .menu-card{position:absolute;inset:0;z-index:-1;padding:0;margin:0;background:none;pointer-events:none;isolation:isolate;animation:none;filter:none}
+.menu-root .menu-card .rim{fill:var(--menu-scrap)}
+.menu-root .menu-card .scrap{fill:var(--rim)}
+.menu-root .menu-btn{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:46px;margin:0;padding:6px 16px;border:0;border-radius:0;background:none;box-shadow:none;filter:none;animation:none;color:var(--blue);font:700 17px/1.1 'DM Sans',system-ui,sans-serif;text-align:center;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.menu-root .menu-btn .ink{position:static;flex:none;width:26px;height:26px;margin:0;overflow:visible;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.menu-root .menu-btn .words{display:block;font:700 clamp(23px,3.7cqh,32px)/1.05 'Cheesay','DM Sans',cursive;letter-spacing:0}
+.menu-root .menu-btn small{display:block;margin-top:1px;font:500 clamp(14px,2.1cqh,18px)/1.15 'DM Sans',system-ui,sans-serif;opacity:1}
+.menu-root .menu-btn small[hidden]{display:none}
+.menu-root .menu-btn:active{transform:translateY(2px) rotate(-.8deg)}
+.menu-root .menu-go{min-height:54px;padding:clamp(12px,2.2cqh,20px) clamp(32px,6cqh,54px);color:var(--rim)}
+.menu-root .menu-go .words{font-size:clamp(29px,5.4cqh,46px)}
+.menu-root .menu-go .scrap{fill:var(--blue)}
+.menu-root .menu-go:disabled{color:var(--blue);cursor:default;transform:none;opacity:1}
+.menu-root .menu-go:disabled .scrap{fill:var(--menu-scrap)}
+.menu-root :focus-visible{outline:3px solid var(--pink);outline-offset:5px}
+
+/* the drawings */
+.menu-doodler,#menu-door{display:block;overflow:visible}
+.menu-line{display:block;width:100%;height:12px;overflow:visible}
+.menu-line path{fill:none;stroke:var(--pink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.menu-floor path{stroke:var(--blue)}
+.menu-sketch{flex:none;overflow:visible;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+/* main menu. Left: words. Right: the street, where 1 metre is --m and the ground line is --band above the bottom */
+.menu-side{position:absolute;top:calc(12px + var(--t));bottom:calc(12px + var(--b));left:calc(18px + var(--l));width:calc(57cqw - 18px - var(--l));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.8cqh,26px);text-align:center}
+.menu-side img{display:block;width:clamp(210px,min(38cqw,64cqh),500px);transform:rotate(-1.5deg)}
+.menu-hello{font-size:clamp(17px,2.6cqh,21px);line-height:1.2}
+.menu-start{position:relative}
+.menu-home .menu-go{transform:rotate(-.8deg)}
+.menu-load{position:absolute;left:0;right:0;top:calc(100% - 3px);clip-path:inset(-6px calc(100% - var(--done,.04)*100%) -6px -6px)}
+.menu-tips{display:flex;justify-content:center;gap:clamp(12px,2.4cqw,34px);margin-top:4px!important}
+.menu-tips li{display:flex;flex-direction:column;align-items:center;gap:3px}
+.menu-tips .menu-sketch{width:clamp(38px,8cqh,66px);height:clamp(38px,8cqh,66px)}
+.menu-tips b{font:700 clamp(22px,3.5cqh,30px)/1.1 'Cheesay','DM Sans',cursive;white-space:nowrap}
+.menu-row{display:flex;gap:16px;align-items:center;justify-content:center}
+.menu-to-who{rotate:.6deg}
+.menu-to-how{rotate:-.9deg}
+.menu-street{--band:calc(max(58px,14cqh) + var(--b));--m:min(31cqh - var(--b)*.4,16.5cqw);position:absolute;top:0;bottom:0;left:59cqw;right:0}
+#menu-ground{position:absolute;left:0;right:-2cqw;width:auto;bottom:calc(var(--band) - 6px);width:calc(100% + 2cqw)}
+#menu-door{position:absolute;bottom:calc(var(--band) - var(--m)*.04);right:calc(var(--r)*.6 + 2.5cqw);width:calc(var(--m)*1.32);height:calc(var(--m)*2.5)}
+.menu-me{position:absolute;bottom:calc(var(--band) - var(--m)*.04*var(--size,1));right:calc(var(--r)*.6 + 2.5cqw + var(--m)*1.3);padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#menu-figure{height:calc(var(--m)*1.84*var(--size,1));width:calc(var(--m)*.8*var(--size,1))}
+.menu-foot{position:absolute;right:calc(14px + var(--r));bottom:calc(max(4px,3cqh) + var(--b));height:46px;display:flex;align-items:center;gap:8px}
+.menu-root .menu-sound{background:none}
+.menu-root .menu-sound .torn{display:none}
+.menu-link{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:var(--blue);font-weight:700;text-underline-offset:4px}
+/* the opening film ends on the street alone, then the words pop in */
+.menu-side>*,.menu-foot{animation:menu-pop .3s steps(4) backwards}
+.menu-side>:nth-child(2){animation-delay:.08s}.menu-side>:nth-child(3){animation-delay:.16s}.menu-side>:nth-child(4){animation-delay:.24s}.menu-side>:nth-child(5),.menu-foot{animation-delay:.32s}
+@keyframes menu-pop{from{opacity:0;scale:.86}60%{opacity:1;scale:1.04}}
+.menu-waiting :is(.menu-side,.menu-side *,.menu-foot,.menu-foot *){visibility:hidden;animation:none!important}
+.menu-waiting .menu-me{pointer-events:none}
+
+/* choosing, and how to play: heading, middle, footer */
+.menu-who,.menu-how{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.menu-root header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.menu-root header .menu-btn{justify-self:start}
+.menu-root h2{font:700 clamp(38px,7.4cqh,60px)/1 'Cheesay','DM Sans',cursive;transform:rotate(-1deg)}
+.menu-root footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.menu-root footer p{font-size:clamp(17px,2.6cqh,21px)}
+.menu-all{--name:clamp(27px,5cqh,40px);position:relative;display:grid;grid-template-columns:repeat(6,1fr);width:100%;max-width:1180px;margin:0 auto;align-self:center}
+.menu-all>.menu-floor{position:absolute;left:0;bottom:calc(var(--name) + 18px);z-index:1;pointer-events:none}
+.menu-one{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:end;min-width:0;padding:5cqh 0 2px;border:0;background:none;color:inherit;cursor:pointer;touch-action:none}
+.menu-one .menu-doodler{height:calc(min(41cqh,29cqw)*var(--size));transform-origin:50% 98%;pointer-events:none}
+.menu-name{margin-top:6px;font:700 var(--name)/1 'Cheesay','DM Sans',cursive}
+.menu-one .menu-line{width:70%;visibility:hidden}
+.menu-root .menu-one .menu-card{inset:0 5% -4px;visibility:hidden;transform:rotate(-1.4deg)}
+.menu-root .menu-one:nth-child(odd) .menu-card{transform:rotate(1.2deg)}
+.menu-root .menu-one[aria-checked=true] :is(.menu-card,.menu-line){visibility:inherit}
+.menu-one[aria-checked=true] .menu-doodler{transform:scale(1.12)}
+
+.menu-how ul{display:grid;grid-template-columns:repeat(3,1fr);gap:3cqw;align-content:center;width:100%;max-width:1000px;margin:0 auto}
+.menu-how li{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(12px,3.4cqh,30px) 14px;text-align:center;transform:rotate(-1.2deg)}
+.menu-how li:nth-child(2){transform:rotate(.9deg)}
+.menu-how .menu-sketch{width:min(22cqh,15cqw);height:min(22cqh,15cqw);margin-bottom:4px;stroke-width:2.6}
+.menu-how b{font:700 clamp(29px,4.8cqh,38px)/1.1 'Cheesay','DM Sans',cursive}
+.menu-how li span{font-size:clamp(16px,2.3cqh,19px);line-height:1.3;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){.menu-root{transition:none}.menu-side>*,.menu-foot{animation:none}}

@@ -2,19 +2,22 @@
 
 A quiet 3D room you can walk around in a phone, tablet or computer browser, for [laidoodle](https://laidoodle.my), a doodling club in Kuala Lumpur.
 
-**Now: the café around it.** A long bar with two baristas, lamps that light, oak and plaster walls, and a street outside with the feel of SS2, PJ (every shop out there is made up). You see your stick figure from behind, walk it around, look closer at what hangs there, say hi to people, draw at the long table, and order a pretend drink to carry around.
+**Now: a front door.** A five-second opening, a main menu, and six doodlers to choose from. Inside: a long bar with two baristas, lamps that light, oak and plaster walls, and a street outside with the feel of SS2, PJ (every shop out there is made up; the road sign, Jalan SS2/64, is at the top of `outside.js`). You see your stick figure from behind, walk it around, look closer at what hangs there, say hi to people, draw at the long table, and order a pretend drink to carry around.
 If someone has the seat you want, they get up for you (the two introverts never have to). Your scribbles stay on your own phone: nothing is sent anywhere.
-Next: choosing who you are.
 
 ## Play
 
 - Phone and tablet: played sideways. The left stick walks, holding and pushing anywhere on the right looks around, or tap the floor to walk there.
 - Computer: drag to look, W A S D or the arrow keys to walk, or click the floor.
-- Tap a picture to walk up to it, then "look closer".
+- Jump and sit on the floor with the two small buttons on the right (Space and C on a computer). Three quick jumps and the third one spins.
+- Computer keys: E does what the blue button says, Q sips, F puts your drink down or picks it up. Scroll to bring the camera closer.
+- Scraps of paper on the floor show where something is waiting. Tap one to go there. A pink arrow points at the nearest one you haven't tried, and if you stand still a trail of dots shows the way.
+- Tap a picture to walk up to it, then "look closer". Pinch, tap or scroll to zoom, swipe for the next one, swipe down to put it back.
 - Tap a stool or the table to sit and draw. Four pens, undo, and "done" to hang it on an empty stand.
 - Tap the counter or the barista to order: kopi, teh tarik or kombucha. Sip it, or leave it on a table.
 - Tap a person to walk over and say hi.
-- The small `fps` label shows how smoothly it runs. Tap it for more. 60 is perfect, 30 or more is fine.
+- The door button, top right, goes back to the menu: change who you are, or turn the sound off.
+- Add `?fps` to the address to see how smoothly it runs. 60 is perfect, 30 or more is fine.
 
 ## Run it on your computer
 
@@ -29,8 +32,14 @@ Then open http://localhost:8773. There is nothing to install or build.
 | File | What it does |
 |---|---|
 | `main.js` | the room, the thumbs, the loop that draws it |
+| `intro.js` | the five-second opening: a ride, "thank you boss!", the café door |
+| `menu.js`, `characters.js` | the main menu, how to play, and who you can be (names and their one-liners) |
 | `figure.js` | the stick figure and how it walks |
 | `people.js` | who is in the room, what they do and what they say |
+| `scribble.js` | torn-paper buttons, hand-drawn icons and speech bubbles |
+| `closer.js` | holding a picture: drag, zoom, swipe |
+| `pointers.js` | the papers, arrow and trail on the floor |
+| `sound.js`, `sounds/` | the sounds, all made from scratch by `sounds/make.py`, and how loud each one is. The music and coffee-shop noise are in `sounds/bgm/`, with prompts for swapping in a Suno song |
 | `surfaces.js` | the floor's soft reflections, and the grain in concrete, plaster and wood |
 | `drinks.js` | the menu (names, colours, what the barista says) and the cups |
 | `bar.js` | the coffee machine, taps, kettle and the glowing lamps |
@@ -38,13 +47,13 @@ Then open http://localhost:8773. There is nothing to install or build.
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |
-| `style.css`, `index.html` | the start screen, the "turn your phone" screen |
+| `style.css`, `index.html` | the page itself, buttons, notes and the "turn your phone" screen |
 | `room/` | the room's shape and its pictures, with the light already painted in |
 | `blender/` | makes the files in `room/`: `bake.py` for `floor` and `walls`, `things` and `art`; `street.py` for the street (`shops`, `cars`, `trees`, `road`); `textures.py` for the oak and plaster grain; then `pack.py`. `furniture.py` says where everything stands. `pictures.py` makes the web-sized pictures |
 | `torn/` | laidoodle's own torn paper, signs and tags |
 | `vendor/` | three.js 0.188 (MIT) |
 
-1 unit is 1 metre. The room is 20 × 7.5 × 3.4 m.
+1 unit is 1 metre. The room is 25 × 9.4 × 3.4 m.
 
 `art/` holds people's doodles and group photos, shown with their OK. Please don't reuse them. Pictures that stay private are kept off GitHub and show as blank paper (see `PRIVATE` in `pictures.js`).
 

@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="intro.css">
 <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -24,23 +26,21 @@
   <p id="hint" hidden></p>
   <button id="meter" hidden aria-expanded="false" aria-label="how smoothly it is running"></button>
   <p id="say" role="status" hidden></p>
-  <button id="look" class="btn" hidden>look closer</button>
-  <button id="cup" class="btn quiet" hidden>sip</button>
+  <div id="acts"><button id="cup" class="btn quiet" hidden>put it down</button><button id="sip" class="btn quiet" hidden>sip</button><button id="look" class="btn" hidden>look closer</button></div>
   <div id="menu" role="dialog" aria-label="drinks" hidden><div><p>what would you like?</p><div id="drinks"></div><button id="nothing">nothing, thanks</button></div></div>
   <div id="desk" hidden>
     <div id="pens" role="group" aria-label="pens"></div>
     <div id="tools"><button id="undo" class="btn quiet">undo</button><button id="done" class="btn">done</button></div>
   </div>
   <div id="keep" role="dialog" aria-label="keep your drawing" hidden><p>Hang it on an empty stand?</p><div><button id="hangit" class="btn">hang it up</button><button id="leaveit" class="btn quiet">leave it here</button></div></div>
+  <div id="moves"><button id="jump" class="btn quiet" aria-label="jump" title="jump (space)" hidden></button><button id="floor" class="btn quiet" aria-label="sit on the floor" title="sit on the floor (C)" hidden></button></div>
+  <button id="home" class="btn quiet" aria-label="menu" hidden></button>
   <section id="closer" role="dialog" aria-modal="true" aria-labelledby="name" hidden>
-    <div id="frame"><div id="strip"></div><p id="soon" hidden></p></div>
-    <div id="bar"><button id="back" class="btn">back</button><p><b id="name"></b> <span id="tip"></span></p><a id="more" class="btn" target="_blank" rel="noopener" hidden></a></div>
+    <div id="frame"><div id="strip"></div><i id="map" hidden></i><p id="soon" hidden></p></div>
+    <div id="bar"><button id="back" class="btn">back</button><button id="prev" class="btn quiet" aria-label="the picture before"></button><p><b id="name"></b> <span id="tip"></span></p><button id="next" class="btn quiet" aria-label="the next picture"></button><a id="more" class="btn" target="_blank" rel="noopener" hidden></a></div>
   </section>
-  <section id="intro">
-    <h1><img src="assets/laidoodle-wordmark.svg" alt="laidoodle"></h1>
-    <p id="how"></p>
-    <button id="go" class="btn" disabled>opening the room…</button>
-  </section>
+  <div id="front"></div>
+  <div id="film"></div>
 </div>
 <section id="turn" hidden>
   <svg viewBox="0 0 120 120" width="120" aria-hidden="true"><rect x="12" y="52" width="96" height="52" rx="9"/><path transform="matrix(-1 0 0 1 120 0)" d="M34 34C48 16 76 14 92 32M92 32l1-14M92 32l-14-2"/></svg>

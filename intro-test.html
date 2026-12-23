@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<title>intro test</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="menu.css"><link rel="stylesheet" href="intro.css">
+</head>
+<body>
+<!-- A place to try the opening film without the room. intro-test.html: plays it, then the menu. ?at=2.4: holds it still at 2.4 seconds.
+     Also: ?who=kaya (any id from characters.js), ?turned (as on an upright phone), ?notch (pretend safe areas), ?under (only the menu as the film leaves it, to compare),
+     ?once (only plays once per visit), ?box=740x360 (a stage of that size) -->
+<div id="stage"><section id="front"></section><section id="film"></section></div>
+<script type="module">
+import { loadYou, saveYou } from './characters.js';
+import { makeMenu } from './menu.js';
+import { playIntro, introDue } from './intro.js';
+const ask = new URLSearchParams(location.search), stage = document.getElementById('stage'), home = document.getElementById('front'), host = document.getElementById('film');
+const size = () => { const [w, h] = ask.get('box')?.split('x').map(Number) || [innerWidth, innerHeight], t = ask.has('turned'); stage.classList.toggle('sideways', t); Object.assign(stage.style, { width: (t ? h : w) + 'px', height: (t ? w : h) + 'px', left: t ? w + 'px' : 0 }); };
+size(); addEventListener('resize', size);
+if (ask.has('notch')) { stage.style.setProperty('--l', '50px'); stage.style.setProperty('--r', '50px'); stage.style.setProperty('--b', '21px'); }
+const before = loadYou().id; if (ask.has('who')) saveYou(ask.get('who'));      // the menu shows them too
+const menu = window.menu = makeMenu({ host: home }), you = menu.choice; if (ask.has('who')) saveYou(before);
+setTimeout(() => menu.ready(), 1500);
+const began = performance.now(); window.heard = [];
+if (ask.has('under')) home.classList.add('menu-waiting');
+else if (!ask.has('once') || introDue()) window.film = playIntro({ host, menu: home, color: you.color, has: you.has, at: ask.has('at') ? +ask.get('at') : null,
+  onSound(name) { window.heard.push([name, +((performance.now() - began) / 1000).toFixed(2)]); }, onDone() { window.done = performance.now() - began; console.log('intro done'); } });
+</script>
+</body>
+</html>

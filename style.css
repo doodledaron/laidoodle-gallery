@@ -9,33 +9,19 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 .btn{font:700 18px/1 'DM Sans',system-ui,sans-serif;color:var(--rim);background:var(--blue);border:0;border-radius:4px;padding:17px 26px;min-height:52px;cursor:pointer;touch-action:manipulation}
 .btn:disabled{background:none;color:var(--blue);cursor:default}
 :focus-visible{outline:3px solid var(--pink);outline-offset:3px}
-#intro{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:16px calc(24px + var(--r)) calc(16px + var(--b)) calc(24px + var(--l));transition:opacity .5s}
-#intro.gone{opacity:0;pointer-events:none}
-#intro img{display:block;width:min(300px,60%);margin:auto}
-#how{max-width:30em}
 .stick{position:absolute;width:112px;height:112px;margin:-56px;border:3px solid var(--rim);border-radius:50%;background:#1f35b322;pointer-events:none;opacity:.75}
 .stick span{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--rim)}
-#hint{position:absolute;left:50%;top:calc(12px + var(--t));transform:translateX(-50%);background:var(--rim);padding:10px 16px;border-radius:4px;white-space:nowrap;pointer-events:none}
-#meter{position:absolute;top:calc(10px + var(--t));right:calc(10px + var(--r));min-width:44px;min-height:44px;padding:8px 12px;border:0;border-radius:4px;background:var(--rim);color:var(--blue);font:500 15px/1.5 'DM Sans',system-ui,sans-serif;text-align:left;white-space:pre-line;cursor:pointer;font-variant-numeric:tabular-nums}
-#look{position:absolute;right:calc(24px + var(--r));bottom:calc(24px + var(--b))}
+#meter{position:absolute;top:calc(10px + var(--t));left:calc(10px + var(--l));min-width:44px;min-height:44px;padding:8px 12px;border:0;border-radius:4px;background:var(--rim);color:var(--blue);font:500 15px/1.5 'DM Sans',system-ui,sans-serif;text-align:left;white-space:pre-line;cursor:pointer;font-variant-numeric:tabular-nums}
 #closer{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;padding:var(--t) var(--r) var(--b) var(--l)}
 #frame{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab}
 #frame:active{cursor:grabbing}
-#strip{position:absolute;left:0;top:0;display:flex;width:max-content;transform-origin:0 0}
-#strip img{display:block;height:100%;width:auto;flex:none;-webkit-user-drag:none;pointer-events:none}
 #soon{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
-#bar{display:flex;align-items:center;gap:16px;padding:10px 14px}
-#bar p{flex:1}
-#bar .btn{text-decoration:none;white-space:nowrap}
 #turn{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px}
 #turn h2{font-size:26px;line-height:1.2}
 #turn p{max-width:19em}
 #turn svg{fill:none;stroke:var(--blue);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 #turn path{stroke:var(--pink)}
-@media (prefers-reduced-motion:reduce){#intro{transition:none}}
 /* what people say, on a scrap of paper above their head */
-#say{position:absolute;left:0;top:0;margin:0;padding:8px 14px;max-width:min(260px,60%);width:max-content;background:#FFFBF2;color:#1F35B3;font-weight:700;font-size:16px;line-height:1.3;text-align:center;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(31,53,179,.18))}
-#say::after{content:"";position:absolute;left:calc(50% + clamp(-90px,var(--tail,0px),90px) - 7px);top:100%;border:7px solid transparent;border-top-color:#FFFBF2;border-bottom:0}
 /* sitting at the table: pens under the left thumb, undo and done under the right */
 #desk{position:absolute;inset:0;pointer-events:none}
 #desk button{pointer-events:auto}
@@ -49,7 +35,6 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #keep p{font-weight:700;font-size:18px;margin-bottom:10px}
 #keep div{display:flex;gap:12px;justify-content:center}
 /* the drink in your hand, and the menu: a torn paper card */
-#cup{position:absolute;right:calc(24px + var(--r));bottom:calc(86px + var(--b))}
 #menu{position:absolute;left:50%;bottom:calc(10px + var(--b));transform:translateX(-50%) rotate(-1deg);width:max-content;max-width:94%;filter:drop-shadow(0 5px 7px rgba(31,53,179,.22))}
 #menu>div{background:var(--paper);padding:26px 26px 20px;text-align:center;clip-path:polygon(0 9px,4% 5px,9% 10px,15% 3px,22% 8px,28% 4px,35% 9px,41% 2px,48% 7px,55% 4px,61% 10px,68% 5px,74% 8px,81% 2px,87% 9px,94% 4px,100% 8px,99.4% 24%,100% 41%,99.2% 60%,100% 78%,99.5% calc(100% - 7px),95% calc(100% - 3px),89% calc(100% - 9px),82% calc(100% - 2px),76% calc(100% - 7px),69% calc(100% - 3px),62% calc(100% - 9px),55% calc(100% - 4px),47% calc(100% - 8px),40% calc(100% - 2px),33% calc(100% - 8px),26% calc(100% - 4px),19% calc(100% - 10px),12% calc(100% - 3px),6% calc(100% - 8px),0 calc(100% - 4px),.7% 76%,0 58%,.8% 39%,0 22%)}
 #menu p{font-weight:700;font-size:20px;margin-bottom:12px}
@@ -57,3 +42,65 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #drinks button{font:700 18px/1 'DM Sans',system-ui,sans-serif;color:var(--blue);background:var(--rim);border:0;border-radius:4px;min-width:124px;padding:14px 12px;cursor:pointer;touch-action:manipulation}
 #drinks i{display:block;width:34px;height:38px;margin:0 auto 10px;border:3px solid var(--blue);border-top-width:0;border-radius:2px 2px 11px 11px;background:linear-gradient(transparent 7px,var(--drink) 7px)}
 #nothing{font:500 16px/1 'DM Sans',system-ui,sans-serif;color:var(--blue);background:none;border:0;min-height:44px;padding:0 18px;margin-top:4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* ---------- torn paper: every button and note (scribble.js draws the edges and the icons) ---------- */
+@font-face{font-family:Cheesay;src:url(assets/fonts/cheesay-bold.woff2) format('woff2');font-weight:700;font-display:swap}
+.paper{isolation:isolate;rotate:var(--tilt,-1deg);filter:drop-shadow(0 3px 3px rgba(31,53,179,.2));animation:pop .17s steps(3) both}
+.btn.paper{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:none;border-radius:0;padding:10px 20px;min-width:52px;text-decoration:none;white-space:nowrap}
+.torn{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;z-index:-1}
+.torn .rim{fill:var(--rim)}
+.torn .scrap{fill:var(--blue)}
+.quiet .torn .scrap,#hint .torn .scrap{fill:#ECE0C8}
+.btn.quiet.paper{padding:8px 16px}
+.btn.quiet.paper,.btn.quiet.paper:disabled{background:none}
+.words{display:grid;text-align:left;font:700 26px/1 Cheesay,'DM Sans',sans-serif}
+.words small{font:500 14px/1.25 'DM Sans',system-ui,sans-serif}
+.ink{width:34px;height:34px;flex:none;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.btn.paper:active{scale:.93}
+@media (hover:hover){.btn.paper:hover:not(:disabled){rotate:calc(var(--tilt,-1deg) * -1)}}
+.bye{animation:gone .14s steps(2) both!important}
+@keyframes pop{0%{scale:.6;opacity:.4}60%{scale:1.1;opacity:1}100%{scale:1}}
+@keyframes gone{to{scale:.7;opacity:0}}
+@keyframes word{0%{opacity:0;translate:0 5px}100%{opacity:1;translate:0 0}}
+#acts{position:absolute;right:calc(22px + var(--r));bottom:calc(20px + var(--b));display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:14px 12px;max-width:54%;pointer-events:none}
+#acts button{pointer-events:auto}
+#look{--tilt:-1.6deg;min-height:64px}
+#look .ink{width:42px;height:42px;stroke-width:3}
+#sip{--tilt:1.8deg}
+#cup{--tilt:-.8deg}
+#hint{position:absolute;left:0;right:0;margin:auto;width:max-content;max-width:92%;top:calc(14px + var(--t));padding:9px 18px;pointer-events:none;--tilt:.7deg}
+/* what people say: a line drawn round it in their own colour. Thoughts get a cloud */
+#say{position:absolute;left:0;top:0;width:max-content;max-width:min(290px,60%);pointer-events:none}
+#say>div{position:relative;isolation:isolate;padding:13px 22px 14px;text-align:center;font:700 26px/1.1 Cheesay,'DM Sans',sans-serif;animation:pop .17s steps(3)}
+#say svg{position:absolute;overflow:visible;stroke-linecap:round;stroke-linejoin:round}
+.bubble{left:0;top:0;width:100%;height:100%;z-index:-1;filter:drop-shadow(0 3px 3px rgba(31,53,179,.18))}
+.bubble .scrap{fill:var(--rim)}
+.bubble .ink{width:auto;height:auto;stroke:var(--who,var(--blue));stroke-width:2.8}
+.bubble .dots{fill:var(--rim);stroke:var(--who,var(--blue));stroke-width:2.4}
+.bubble .ticks{fill:none;stroke:var(--pink);stroke-width:3}
+#say span span{display:inline-block;animation:word .13s steps(2) both}
+.extra{right:-15px;top:-17px;width:34px;height:34px;fill:none;stroke:var(--pink);stroke-width:4}
+#menu p,#keep p{font:700 27px/1.1 Cheesay,'DM Sans',sans-serif}
+/* looking closer */
+#closer{animation:fade .22s both}
+#closer.bye{animation:fadeout .3s both!important}
+#closer.bye #bar{opacity:0}
+@keyframes fade{from{background:#F7EFDF00}}
+@keyframes fadeout{to{background:#F7EFDF00}}
+#strip{position:absolute;left:0;top:0;display:flex;width:max-content;transform-origin:0 0;will-change:transform;filter:drop-shadow(0 4px 9px rgba(43,41,39,.2))}
+#strip img{display:block;height:100%;width:auto;flex:none;-webkit-user-drag:none;pointer-events:none}
+#map{position:absolute;left:50%;bottom:6px;width:170px;height:7px;margin-left:-85px;border-radius:4px;background:#ECE0C8;pointer-events:none}
+#map::after{content:"";position:absolute;top:0;height:100%;border-radius:4px;background:var(--blue);left:calc(var(--from,0) * 100%);width:calc(var(--part,1) * 100%);max-width:calc(100% - var(--from,0) * 100%)}
+#bar{display:flex;align-items:center;gap:14px;padding:10px 16px 14px;position:relative}
+#bar p{flex:1;text-align:center;line-height:1.25}
+#bar b{font-size:19px;display:block}
+#bar .btn{padding:8px 16px;min-height:50px}
+#bar .ink{width:28px;height:28px}
+@media (prefers-reduced-motion:reduce){.paper,#say>div,#say span span,#closer{animation:none}}
+#drinks button{border-radius:2px;rotate:-1deg}#drinks button:nth-child(2){rotate:1.2deg}#drinks button:active{scale:.95}
+#home{position:absolute;top:calc(14px + var(--t));right:calc(14px + var(--r));padding:8px;--tilt:2deg}
+#home .ink{width:28px;height:28px}
+/* jump and sit: small, under the menu button, away from the thumb that looks around */
+#moves{position:absolute;right:calc(14px + var(--r));top:calc(80px + var(--t));display:grid;gap:12px;pointer-events:none}
+#moves button{pointer-events:auto;padding:7px;--tilt:-2deg}
+#moves button+button{--tilt:1.5deg}
+#moves .ink{width:36px;height:36px;stroke-width:3}

@@ -1,0 +1,6 @@
+/* THE OPENING FILM (intro.js). It covers the menu with the same paper, then steps aside. Everything starts with intro- */
+.intro-film{position:absolute;inset:0;overflow:hidden;background:var(--paper);cursor:pointer;touch-action:manipulation}
+.intro-film svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+.intro-film path{stroke-linecap:round;stroke-linejoin:round}
+.intro-film text{font-family:'Cheesay','DM Sans',cursive;font-weight:700;text-anchor:middle;fill:var(--blue)}
+.intro-skip{position:absolute;top:calc(8px + var(--t));left:calc(10px + var(--l));min-width:64px;min-height:44px;padding:0 12px;border:0;background:var(--paper);clip-path:polygon(2% 9%,30% 3%,62% 8%,98% 2%,100% 52%,97% 94%,66% 99%,34% 93%,3% 98%,0 48%);color:var(--blue);font:700 17px/1 'DM Sans',system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer;touch-action:manipulation}

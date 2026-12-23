@@ -1,0 +1,21 @@
+{
+  "footstep": {"files": ["footstep-1.m4a", "footstep-2.m4a", "footstep-3.m4a", "footstep-4.m4a"], "seconds": [0.26, 0.26, 0.26, 0.26], "volume": 0.42, "loop": false, "when": "each time a foot lands: when me.steps passes π/2 and 3π/2. Pick one at random, never the same twice running"},
+  "scribble": {"files": ["scribble-1.m4a", "scribble-2.m4a", "scribble-3.m4a"], "seconds": [0.405, 0.608, 0.732], "volume": 0.6, "loop": false, "when": "one stroke or tap of the pen, a doodler nearby, or a pen icon being drawn"},
+  "scribble-loop": {"files": ["scribble-loop.m4a"], "seconds": [4.0], "volume": 0.5, "loop": true, "loopStart": 0.232517, "loopEnd": 4.232517, "when": "while your pen is moving on the paper. Fade in and out over 0.08 s, and let the volume follow how fast the pen goes"},
+  "pop": {"files": ["pop-1.m4a", "pop-2.m4a"], "seconds": [0.13, 0.13], "volume": 0.5, "loop": false, "when": "a button or speech bubble appears"},
+  "rustle": {"files": ["rustle-1.m4a", "rustle-2.m4a"], "seconds": [0.42, 0.58], "volume": 0.55, "loop": false, "when": "the drinks menu opens or shuts, a picture leaves the wall, the next picture slides in"},
+  "picture-back": {"files": ["picture-back.m4a"], "seconds": [0.42], "volume": 0.6, "loop": false, "delay": 0.2, "when": "a picture lands back on the wall (closer.js close: it takes 0.3 s)"},
+  "tap": {"files": ["tap.m4a"], "seconds": [0.1], "volume": 0.48, "loop": false, "when": "any small button: back, undo, picking a pen, choosing a drink"},
+  "step-in": {"files": ["step-in.m4a"], "seconds": [2.3], "volume": 0.75, "loop": false, "when": "once, on \"step in\", as the room opens"},
+  "done": {"files": ["done.m4a"], "seconds": [1.2], "volume": 0.65, "loop": false, "when": "your drawing is finished, or hung on a stand"},
+  "talk-blue": {"files": ["talk-blue-1.m4a", "talk-blue-2.m4a", "talk-blue-3.m4a", "talk-blue-4.m4a"], "seconds": [0.115, 0.135, 0.1, 0.14], "volume": 0.4, "loop": false, "when": "the lower voice: 3 to 6 while a bubble writes itself, 0.09 to 0.15 s apart, playbackRate 0.94 to 1.06"},
+  "talk-pink": {"files": ["talk-pink-1.m4a", "talk-pink-2.m4a", "talk-pink-3.m4a", "talk-pink-4.m4a"], "seconds": [0.115, 0.135, 0.1, 0.14], "volume": 0.36, "loop": false, "when": "the higher voice, same way"},
+  "coffee": {"files": ["coffee.m4a"], "seconds": [3.1], "volume": 0.62, "loop": false, "when": "kopi: the moment it is ordered (stream runs 0.7 to 2.5 s)"},
+  "teh-tarik": {"files": ["teh-tarik.m4a"], "seconds": [2.5], "volume": 0.6, "loop": false, "delay": 0.6, "when": "teh tarik: pulled from up high (stream runs 0.7 to 2.5 s after ordering)"},
+  "kombucha": {"files": ["kombucha.m4a"], "seconds": [2.7], "volume": 0.6, "loop": false, "delay": 0.55, "when": "kombucha: tap, pour, fizz (stream runs 0.7 to 2.5 s after ordering)"},
+  "sip": {"files": ["sip.m4a"], "seconds": [0.72], "volume": 0.5, "loop": false, "delay": 0.4, "when": "you sip (the cup is at your mouth from about 0.4 s)"},
+  "cup-down": {"files": ["cup-down.m4a"], "seconds": [0.32], "volume": 0.55, "loop": false, "delay": 0.55, "when": "a cup lands on wood: put down, or on the counter when it is ready"},
+  "room": {"files": ["bgm/room.m4a"], "seconds": [58.0], "volume": 0.45, "loop": true, "loopStart": 0.157619, "loopEnd": 58.157619, "when": "all the time you are inside. Fade in over 2 s"},
+  "street": {"files": ["street.m4a"], "seconds": [20.0], "volume": 0.5, "loop": true, "loopStart": 0.387732, "loopEnd": 20.387732, "when": "under the room sound: louder near the windows, almost nothing at the far wall"},
+  "tune": {"files": ["bgm/tune.m4a"], "seconds": [113.684], "volume": 0.4, "loop": true, "loopStart": 0.148889, "loopEnd": 113.833107, "when": "very quietly, after the first tap. Fade in over 4 s. Give it its own off switch"}
+}

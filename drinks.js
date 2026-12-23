@@ -9,10 +9,10 @@ export const DRINKS = [
   { name: 'teh tarik', color: '#C98A55', says: 'watch this, extra high', done: 'didn’t spill a drop' },
   { name: 'kombucha', color: '#E8792B', says: 'ooh, the fizzy one', done: 'mind the bubbles' },
 ];
-export const COUNTER = { z: 1.66, from: 1.5, to: 4.7 };     // where you stand to order: anywhere along the bar
+export const COUNTER = { z: 2.61, from: 1.5, to: 4.7 };     // where you stand to order: anywhere along the bar
 const MAKING = 3.3, MOST = 6;
 // places you can leave a drink: [x from, x to, z from, z to, height]
-const TOPS = [[1.27, 6.73, -.94, .04, .741], [1.55, 4.65, 2.03, 2.4, 1.047], [-8.28, -7.72, 2.07, 2.63, .315]];
+const TOPS = [[1.27, 6.73, -.94, .04, .741], [1.55, 4.65, 2.98, 3.35, 1.047], [-10.58, -10.02, 2.92, 3.48, .315]];
 
 const handle = (x, y, r) => new THREE.TorusGeometry(r, .0075, 6, 14).translate(x, y, 0);
 const cups = [
@@ -57,13 +57,14 @@ export function makeDrinks(scene, me, you, crew, say, note) {
       if (making) return; if (held) drop(held);             // hands your old cup back
       while (list.length >= MOST) drop(list[0]);
       const mesh = reflects(new THREE.Mesh(cups[i], paint)); mesh.scale.setScalar(1.25); scene.add(mesh);
-      const cup = { i, mesh, where: i === 1 ? 'barista' : 'top', k: 1, from: null, at: spout(i), born: 0 }; list.push(cup); making = { cup, t: 0, hatch: { x: Math.min(4.6, Math.max(1.6, me.x + .16)), y: 1.047, z: 2.08 } };
+      const cup = { i, mesh, where: i === 1 ? 'barista' : 'top', k: 1, from: null, at: spout(i), born: 0 }; list.push(cup); making = { cup, t: 0, hatch: { x: Math.min(4.6, Math.max(1.6, me.x + .16)), y: 1.047, z: 3.03 } };
       say(server(i), DRINKS[i].says, true);
     },
+    get canSip() { return !!held && held.k === 1; },
     /** what the drink button would do right now */
-    get can() { return held ? held.k < 1 ? null : spot() ? 'put it down' : 'sip' : mine() ? 'pick it up' : null; },
+    get can() { return held ? held.k < 1 ? null : spot() ? 'put it down' : null : mine() ? 'pick it up' : null; },
     use() {
-      const can = this.can; if (can === 'sip') this.sip();
+      const can = this.can;
       if (can === 'put it down') { const cup = held; held = null; move(cup, 'top', spot()); }
       if (can === 'pick it up') take(mine());
     },

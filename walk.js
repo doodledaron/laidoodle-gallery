@@ -1,16 +1,16 @@
 // WHERE YOU CAN WALK. Metres, seen from above: x runs along the room, z runs from the long-paper wall (-) to the window wall (+).
 const BODY = .4;                                          // how close you can get to a wall
-const room = { x0: -10 + BODY, x1: 10 - BODY, z0: -3.75 + BODY, z1: 3.75 - BODY };
+const room = { x0: -12.5 + BODY, x1: 12.5 - BODY, z0: -4.7 + BODY, z1: 4.7 - BODY };
 // Things in the way, in metres: [centre x, centre z, width, depth]. You stay ROUND away from them.
 const ROUND = .28;
 const things = [
-  [-1.4, -.2, .18, 3.7],                                               // partition
-  [4, -.45, 6.75, 2.05], [.6, .5, .24, .24], [.6, -1.5, .24, .24], [7.4, -1.5, .24, .24],   // long table with its seats, lamps
-  [3.1, 2.87, 4.5, 1.86], [5.85, 2.83, .12, 1.8],                      // the drinks bar with its work bench, the slatted screen at its end
-  [-6.55, 2.43, .12, 1.4], [-8.35, 1.15, .4, .6],                      // the screen by the resting corner, someone's stretched legs
-  [-9.7, -1.15, .6, 3.4], [-9.4, .95, .24, .24],                       // window seat, lamp
-  [-9.83, 2.5, .34, 1.32], [-8, 2.35, 1.5, 1.5], [-6.45, 3.35, .5, .5], [-3.9, 3.52, 4.2, .46],   // books, round table, plant, low ledge
-  ...[[235, 150], [330, 235], [225, 330], [330, 420], [560, 205], [715, 235], [590, 365], [735, 430]].map(([x, y]) => [x / 100 - 10, y / 100 - 3.75, .5, .5]),   // art stands, straight from the Figma plan
+  [-1.75, -.25, .18, 4.6],                                             // partition
+  [4, -.45, 6.75, 2.05], [.35, 1.1, .24, .24], [.35, -2, .24, .24], [8.4, -2, .24, .24],   // long table with its seats, lamps
+  [3.1, 3.82, 4.5, 1.86], [5.85, 3.78, .12, 1.8],                      // the drinks bar with its work bench, the slatted screen at its end
+  [-8.2, 3.35, .12, 1.45], [-10.65, 2, .4, .6],                      // the screen by the resting corner, someone's stretched legs
+  [-12.2, -1.6, .6, 3.4], [-11.9, 1.5, .24, .24],                       // window seat, lamp
+  [-12.33, 3.45, .34, 1.32], [-10.3, 3.2, 1.5, 1.5], [-8.1, 4.3, .5, .5], [-4.9, 4.47, 5, .46],   // books, round table, plant, low ledge
+  ...[[235, 150], [330, 235], [225, 330], [330, 420], [560, 205], [715, 235], [590, 365], [735, 430]].map(([x, y]) => [-1.75 + (x / 100 - 8.6) * 1.25, (y / 100 - 3.75) * 1.25, .5, .5]),   // art stands, from the Figma plan, spread out by a quarter
 ];
 export const solids = things.map(([x, z, w, d]) => ({ x0: x - w / 2 - ROUND, x1: x + w / 2 + ROUND, z0: z - d / 2 - ROUND, z1: z + d / 2 + ROUND }));
 
@@ -18,7 +18,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const inside = (p, s) => p.x > s.x0 + 1e-6 && p.x < s.x1 - 1e-6 && p.z > s.z0 + 1e-6 && p.z < s.z1 - 1e-6;
 export const standable = p => p.x >= room.x0 && p.x <= room.x1 && p.z >= room.z0 && p.z <= room.z1 && !solids.some(s => inside(p, s));
 // every 10 cm square you can really walk to from the door, so a tap never sends you into a closed-off gap
-export const START = { x: 7.3, z: 2.3 };
+export const START = { x: 9.6, z: 2.8 };
 const cell = p => Math.round(p.x * 10) + ',' + Math.round(p.z * 10), reach = new Set();
 for (const todo = [START]; todo.length;) {
   const p = todo.pop(), k = cell(p); if (reach.has(k) || !standable(p)) continue; reach.add(k);
@@ -68,7 +68,7 @@ export function route(a, b) {
 /** How much of the way (0 to 1) the camera can go from p along d before it meets a wall, the ceiling or the partition. */
 export function clearView(p, d) {
   let t = 1;
-  for (const [k, lo, hi] of [['x', -9.8, 9.62], ['y', .25, 3.0], ['z', -3.55, 3.55]]) { if (d[k] > 1e-6) t = Math.min(t, (hi - p[k]) / d[k]); if (d[k] < -1e-6) t = Math.min(t, (lo - p[k]) / d[k]); }
+  for (const [k, lo, hi] of [['x', -12.3, 12.1], ['y', .25, 3.0], ['z', -4.5, 4.5]]) { if (d[k] > 1e-6) t = Math.min(t, (hi - p[k]) / d[k]); if (d[k] < -1e-6) t = Math.min(t, (lo - p[k]) / d[k]); }
   for (const box of SCREENS) {
     let a = 0, b = t, miss = false;
     for (const [k, lo, hi] of box) {
@@ -80,4 +80,4 @@ export function clearView(p, d) {
   return Math.max(.05, t);
 }
 // the partition and the two slatted screens, a little fatter than they are
-const SCREENS = [[-1.4, .25, -2.2, 1.8], [5.85, .16, 1.8, 3.8], [-6.55, .16, 1.6, 3.2]].map(([x, r, z0, z1]) => [['x', x - r, x + r], ['y', 0, 2.7], ['z', z0, z1]]);
+const SCREENS = [[-1.75, .25, -2.7, 2.2], [5.85, .16, 2.75, 4.75], [-8.2, .16, 2.5, 4.2]].map(([x, r, z0, z1]) => [['x', x - r, x + r], ['y', 0, 2.7], ['z', z0, z1]]);

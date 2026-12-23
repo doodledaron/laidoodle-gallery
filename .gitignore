@@ -1,3 +1,4 @@
 .DS_Store
 not-published/
 blender/bake/
+__pycache__/

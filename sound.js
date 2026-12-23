@@ -1,0 +1,43 @@
+// SOUND. Soft and small: pen, paper, pops, plucks. Everything is in sounds/, with its loudness and timing in sounds/sounds.json.
+// Phones only allow sound after a tap, so nothing is fetched or played until start().
+const KEEP = 'laidoodle-gallery-sound', LOOPS = ['room', 'street', 'tune', 'scribble-loop'];
+const SKIP = ['sip'];                                       // recorded, but not used yet: it needs a listen first
+
+export function makeSounds() {
+  let ctx = null, all = null, list = null, ready = null, on = true, last = {}; const clips = new Map(), loops = {}, levels = {};
+  try { on = localStorage.getItem(KEEP) !== 'off'; } catch {}
+  const clip = file => { if (!clips.has(file)) clips.set(file, fetch('sounds/' + file).then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(() => null)); return clips.get(file); };
+  async function begin() {
+    ready = fetch('sounds/sounds.json').then(r => r.json()).catch(() => null); list = await ready; if (!list) return;      // no sound is fine, the room still works
+    const short = Object.keys(list).filter(n => !LOOPS.includes(n) && !SKIP.includes(n)); await Promise.all(short.flatMap(n => list[n].files).map(clip));
+    for (const name of LOOPS) {
+      const l = list[name], buffer = l && await clip(l.files[0]); if (!buffer) continue;
+      const source = ctx.createBufferSource(), gain = ctx.createGain(); Object.assign(source, { buffer, loop: true, loopStart: l.loopStart, loopEnd: l.loopEnd }); gain.gain.value = 0;
+      source.connect(gain).connect(all); source.start(0, l.loopStart); loops[name] = gain; if (levels[name]) fade(name, levels[name]);
+    }
+  }
+  const fade = (name, v) => loops[name].gain.setTargetAtTime(v * list[name].volume, ctx.currentTime, name === 'scribble-loop' ? .04 : name === 'tune' ? 1.6 : .5);
+  const wake = () => { if (!ctx) return; if (on && !document.hidden) ctx.resume(); else ctx.suspend(); };
+  document.addEventListener('visibilitychange', wake);
+  const sounds = {
+    get on() { return on; },
+    set on(v) { on = v; try { localStorage.setItem(KEEP, v ? 'on' : 'off'); } catch {} if (v) sounds.start(); wake(); },
+    /** call from a tap or a key press */
+    start() {
+      if (!on) return; if (ctx) return wake(); const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return;
+      ctx = new Audio(); all = ctx.createGain(); all.gain.value = .8; all.connect(ctx.destination); wake(); begin();
+    },
+    /** one short sound. loud: 0 to 1, on top of its own volume */
+    async play(name, { loud = 1, rate = 1, after = 0 } = {}) {
+      if (!on || !ctx) return; if (!list) await ready; if (!list?.[name] || SKIP.includes(name) || loud < .03) return; const s = list[name], n = s.files.length;
+      let i = Math.floor(Math.random() * n); if (n > 1 && i === last[name]) i = (i + 1) % n; last[name] = i;      // never the same one twice running
+      const at = ctx.currentTime + (s.delay || 0) + after, buffer = await clip(s.files[i]); if (!buffer) return;
+      const source = ctx.createBufferSource(), gain = ctx.createGain(); source.buffer = buffer; source.playbackRate.value = rate; gain.gain.value = s.volume * loud; source.connect(gain).connect(all); source.start(Math.max(at, ctx.currentTime));
+    },
+    /** how loud a loop is, 0 to 1. It fades there by itself */
+    level(name, v) { if (Math.abs((levels[name] || 0) - v) < .02 && !(v === 0 && levels[name])) return; levels[name] = v; if (loops[name]) fade(name, v); },
+    /** a few small sounds while a bubble writes itself */
+    talk(voice, words, loud) { const n = Math.min(6, Math.max(2, words.split(' ').length)); for (let i = 0; i < n; i++) sounds.play('talk-' + voice, { loud, rate: .94 + Math.random() * .12, after: i * (.09 + Math.random() * .05) }); },
+  };
+  return sounds;
+}

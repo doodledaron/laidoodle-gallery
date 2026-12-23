@@ -42,11 +42,12 @@ float away(vec2 uv) { float d = texture2D(mirroredDepth, uv).r; return range.x *
   vec2 p = vAt.xz; vec3 look = normalize(cameraPosition - vAt);
   float clouds = texture2D(grain, p * .19).g - .5, mid = texture2D(grain, p.yx * .71 + .3).g - .5, sand = texture2D(grain, p * 2.3).r - .5, pit = texture2D(grain, p * .9).b;
   float sweep = texture2D(trowel, p / 3.1).r - .5, sweep2 = texture2D(trowel, p.yx / 1.3).r - .5; float vein = abs(texture2D(grain, p * .11 + .02 * vec2(mid, clouds) + .6).g - .5), crack = (1. - smoothstep(.0, .006, vein)) * smoothstep(.05, .2, clouds);
-  diffuseColor.rgb *= 1. + 1.1 * sweep + .5 * sweep2 + .14 * clouds + .13 * mid + .22 * sand - .16 * pit - .13 * crack;
+  diffuseColor.rgb = pow(diffuseColor.rgb, vec3(.66)) * vec3(1.02, 1., .965);      // lifts the shade: pale taupe instead of grey
+  diffuseColor.rgb *= 1. + .6 * sweep + .28 * sweep2 + .14 * clouds + .13 * mid + .22 * sand - .16 * pit - .13 * crack;
   if (strong > 0.) {      // 0 on a phone that can't keep up
   // how much this spot reflects
   float low = 1. - max(look.y, 0.), shine = (.05 + strong * low * low * low * low * low) * (.8 + .7 * mid + .4 * clouds) * (1. - .6 * pit);
-  float edge = min(10. - abs(p.x), 3.75 - abs(p.y));
+  float edge = min(12.5 - abs(p.x), 4.7 - abs(p.y));
   shine *= smoothstep(.06, .45, edge);      // right at the wall the small mirror picture is too coarse, so it fades to plain concrete
   // how far behind the floor the reflected thing is, which decides the blur
   vec2 uv = gl_FragCoord.xy / screen; float here = 1. / gl_FragCoord.w, flatten = screen.y / screen.x;
@@ -66,11 +67,12 @@ export function pieces(material) {
 varying vec3 vWood; uniform sampler2D oak, trowel;`, `
 { vec3 face = abs(normalize(cross(dFdx(vAt), dFdy(vAt)))); vec2 p = face.y > .6 ? vAt.xz : face.x > .6 ? vAt.zy : vAt.xy; float kind = floor(vWood.z + .5);
   vec3 grainy = texture2D(oak, vWood.xy / vec2(1.2, 2.4)).rgb / .6; float wall = texture2D(trowel, p / 2.4).r - .5, above = texture2D(trowel, p / 2.4 + vec2(.0009, .0022)).r - .5; vec3 speck = texture2D(grain, p * 1.6).rgb - vec3(.5, .5, 0.);
+  if (kind > 2.5) diffuseColor.rgb = pow(diffuseColor.rgb, vec3(kind < 3.5 ? .62 : kind > 5.5 ? .7 : .78)) * vec3(1.01, 1., .98);      // plaster, stone and ceiling: pale greige
   if (kind > .5 && kind < 2.5) {
     diffuseColor.rgb *= pow(grainy, vec3(kind < 1.5 ? 2.5 : 2.));
     float low = 1. - abs(dot(normalize(cameraPosition - vAt), normalize(cross(dFdx(vAt), dFdy(vAt))))); diffuseColor.rgb += .10 * low * low * low * low * grainy * vec3(1., .97, .92);      // satin varnish at a low angle
   }
-  else if (kind > 2.5 && kind < 4.5) diffuseColor.rgb *= 1. + (kind < 3.5 ? 1.5 : .5) * wall + (kind < 3.5 ? 1.8 : .9) * (wall - above) + .05 * speck.r;
+  else if (kind > 2.5 && kind < 4.5) diffuseColor.rgb *= 1. + (kind < 3.5 ? .7 : .4) * wall + (kind < 3.5 ? 1.2 : .9) * (wall - above) + .05 * speck.r;
   else if (kind > 4.5 && kind < 5.5) diffuseColor.rgb *= 1. + .55 * speck.r + .22 * speck.g - .35 * speck.b;
   else diffuseColor.rgb *= 1. + .06 * speck.r + (kind > 5.5 ? .35 * wall : 0.); }`);
 }
