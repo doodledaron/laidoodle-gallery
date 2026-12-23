@@ -17,7 +17,7 @@ If someone has the seat you want, they get up for you (the two introverts never 
 - Tap a stool or the table to sit and draw. Four pens, undo, and "done" to hang it on an empty stand.
 - Tap the counter or the barista to order: kopi, teh tarik or kombucha. Sip it, or leave it on a table.
 - Tap a person to walk over and say hi. Someone who is drawing turns round and holds up their paper for you.
-- The poster by the door shows the next jam with seats left, and opens its sign-up form.
+- The big board in the art space and the poster by the door show the next jam with seats left, and open its sign-up form.
 - The door button, top right, goes back to the menu: change who you are, or turn the sound off.
 - Add `?fps` to the address to see how smoothly it runs. 60 is perfect, 30 or more is fine.
 
@@ -47,7 +47,7 @@ Then open http://localhost:8773. There is nothing to install or build.
 | `bar.js` | the coffee machine, taps, kettle and the glowing lamps |
 | `outside.js` | the street behind the windows: flat pictures standing at their real distance, never moving |
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
-| `jam.js` | the next-jam poster, from laidoodle.my's public list of jams |
+| `jam.js` | the next-jam board and poster, from laidoodle.my's public list of jams |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |
 | `style.css`, `index.html` | the page itself, buttons, notes and the "turn your phone" screen |

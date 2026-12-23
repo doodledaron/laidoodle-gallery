@@ -5,7 +5,7 @@ import { START, keepInside, route, clearView } from './walk.js';
 import { makeFigure } from './figure.js';
 import { makePeople, drawPeople, seats, quiet } from './people.js';
 import { makeTable, asPicture, PENS, TOP, makeSheet } from './table.js';
-import { nextJam, paintPoster } from './jam.js';
+import { nextJams, paintBoard, paintPoster } from './jam.js';
 import { makeDrinks, DRINKS, COUNTER } from './drinks.js';
 import { makeBar, makeLamps } from './bar.js';
 import { makeStreet } from './outside.js';
@@ -477,12 +477,20 @@ function layHints() {
     { id: 'table', icon: 'pencil', x: 4, z: 1.25, go: () => { const s = seats.filter(s => !s.by).sort((a, b) => beside(a.stand, me) - beside(b.stand, me))[0]; if (s) takeSeat(s); } },
     { id: 'corner', icon: 'sofa', x: -9.2, z: 2.25, go: () => meet(crowd.people.filter(p => p.role === 'rester').sort((a, b) => beside(a, me) - beside(b, me))[0]) }], new Set(Array.isArray(been) ? been : []));
 }
-/* the poster by the door (jam.js). It comes last, and only if the list of jams answers */
-async function hangPoster() {
-  const jam = await nextJam(); if (!jam) return; const c = await paintPoster(jam), w = .74, h = w * c.height / c.width, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateZ(.03).rotateY(Math.PI).translate(9.46, 1.52, 4.688), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#f1eee8', transparent: true }));
-  m.material.map.colorSpace = THREE.SRGBColorSpace; m.material.map.anisotropy = 8; const order = m.geometry.attributes.position, at = [2, 3, 1, 0].map(i => new THREE.Vector3().fromBufferAttribute(order, i)); at.forEach((v, i) => order.setXYZ(i, v.x, v.y, v.z)); m.geometry.attributes.uv.set([0, 0, 1, 0, 1, 1, 0, 1]); m.geometry.setIndex([0, 1, 2, 0, 2, 3]);      // corners in the same order as the other pictures
-  m.userData = { show: 'jam', jam: { title: `${jam.title}, ${jam.when}`, when: jam.when, files: [c.toDataURL('image/webp', .92)], link: jam.link }, mid: new THREE.Vector3(9.46, 1.52, 4.688), front: new THREE.Vector3(0, 0, -1), tile: 0, step: 1.25 }; m.renderOrder = 1;
-  scene.add(reflects(m)); art.push(m); pointers.add({ id: 'jam-' + jam.id, icon: 'star', shows: ['jam'], last: true, x: 9.46, z: 3.95, go: () => visit(m, m.userData.mid) }); dirty = true;
+/* the big board on the partition and the poster by the door (jam.js). They come last, and only if the list of jams answers */
+function pinUp(c, jam, show, { x, y, z, w, front: [fx, fz], tilt = 0, step, hint }) {
+  const h = w * c.height / c.width, mid = new THREE.Vector3(x, y, z), g = new THREE.PlaneGeometry(1, 1), p = g.attributes.position;
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => { const u = a * w / 2 * Math.cos(tilt) - b * h / 2 * Math.sin(tilt), v = a * w / 2 * Math.sin(tilt) + b * h / 2 * Math.cos(tilt); p.setXYZ(i, x + fz * u, y + v, z - fx * u); });      // corners in the same order as the other pictures
+  g.attributes.uv.set([0, 0, 1, 0, 1, 1, 0, 1]); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeBoundingSphere();
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, color: '#f1eee8', transparent: true })); m.renderOrder = 1;
+  m.userData = { show, jam: { title: `${jam.title}, ${jam.when}`, when: jam.when, files: [c.toDataURL('image/webp', .92)], link: jam.link }, mid, front: new THREE.Vector3(fx, 0, fz), tile: 0, step };
+  scene.add(reflects(m)); art.push(m); pointers.add({ id: `${show}-${jam.id}`, icon: 'star', shows: [show], last: show === 'jam', x: x + fx * hint, z: z + fz * hint, go: () => visit(m, mid) }); dirty = true;
+}
+const asked = nextJams();                                   // asked at once, hung after the pictures
+async function hangJams() {
+  const jams = await asked; if (!jams) return;
+  pinUp(await paintBoard(jams), jams.main, 'board', { x: -1.852, y: 1.45, z: -.5, w: 2.34, front: [-1, 0], step: 1.9, hint: 1.15 });
+  pinUp(await paintPoster(jams.main), jams.main, 'jam', { x: 9.46, y: 1.52, z: 4.688, w: .74, front: [0, -1], tilt: .03, step: 1.25, hint: .74 });
 }
 function seen(id) { if (pointers.done(id)) try { localStorage.setItem(BEEN, JSON.stringify([...pointers.been])); } catch {} }
 
@@ -531,6 +539,6 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); playing =
 addEventListener('resize', resize); resize();
 try {
   await build(); readyAfter = performance.now() / 1000;
-  menu.ready(); dirty = true; requestAnimationFrame(frame); bringPictures().then(hangPoster).catch(e => console.warn('no poster', e));
+  menu.ready(); dirty = true; requestAnimationFrame(frame); bringPictures().then(hangJams).catch(e => console.warn('no poster', e));
 } catch (e) { console.error(e); menu.failed('the room didn’t load. check your connection?'); }
 if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, menu, sounds, get pointers() { return pointers; }, get view() { return view.view; }, openCloser, another, say, onScreen, get drinks() { return drinks; }, toCounter, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, shared, drawMirror, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
