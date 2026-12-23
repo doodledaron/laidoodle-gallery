@@ -2,14 +2,16 @@
 
 A quiet 3D room you can walk around in a phone, tablet or computer browser, for [laidoodle](https://laidoodle.my), a doodling club in Kuala Lumpur.
 
-**Now: step 2, the furnished room, in third person.** You see your stick figure from behind, walk it around, and look closer at what hangs there.
-Next: the characters, then scribbling at the long table, and drinks last.
+**Now: step 3, the people.** You see your stick figure from behind, walk it around, look closer at what hangs there, and say hi to people.
+The host goes round greeting everyone, two introverts stay at the long table, and three doodlers drop in to draw, then wander off.
+Next: sitting down and scribbling at the long table, choosing who you are, and drinks last.
 
 ## Play
 
 - Phone and tablet: played sideways. Left thumb walks, right thumb looks around, or tap the floor to walk there.
 - Computer: drag to look, W A S D or the arrow keys to walk, or click the floor.
 - Tap a picture to walk up to it, then "look closer".
+- Tap a person to walk over and say hi.
 - The small `fps` label shows how smoothly it runs. Tap it for more. 60 is perfect, 30 or more is fine.
 
 ## Run it on your computer
@@ -26,6 +28,7 @@ Then open http://localhost:8773. There is nothing to install or build.
 |---|---|
 | `main.js` | the room, the thumbs, the loop that draws it |
 | `figure.js` | the stick figure and how it walks |
+| `people.js` | who is in the room, what they do and what they say |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |
 | `style.css`, `index.html` | the start screen, the "turn your phone" screen |

@@ -1,33 +1,60 @@
 // THE STICK FIGURE. A head that doesn't quite close, one line for the body, no face. About 1.57 m tall.
 import * as THREE from './vendor/three.module.min.js';
 
-const R = .025, HIP = .76, SHOULDER = 1.13, NECK = 1.27, HEAD = 1.42;
-const shapes = new Map();
-const line = (length, material) => {                        // a rounded pen line that hangs down from its joint
+const R = .025, HIP = .76, SHOULDER = 1.13, NECK = 1.27, HEAD = 1.42, OPEN = 5.75;
+const pens = new Map(), shapes = new Map(), ballShape = new THREE.SphereGeometry(1, 14, 10);
+const ringShape = new THREE.TorusGeometry(.148, R, 8, 40, OPEN), bandShape = new THREE.TorusGeometry(.18, .014, 6, 20, Math.PI);
+const ink = c => { if (!pens.has(c)) pens.set(c, new THREE.MeshLambertMaterial({ color: c })); return pens.get(c); };
+const line = (length, c) => {                               // a rounded pen line that hangs down from its joint
   if (!shapes.has(length)) shapes.set(length, new THREE.CapsuleGeometry(R, length, 4, 10).translate(0, -length / 2, 0));
-  return new THREE.Mesh(shapes.get(length), material);
+  return new THREE.Mesh(shapes.get(length), ink(c));
 };
-export function makeFigure(color = '#1F35B3') {
-  const pen = new THREE.MeshLambertMaterial({ color }), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const back = line(NECK - HIP, pen); back.position.y = NECK; body.add(back);
+const ball = (c, x, y, z, w, h = w, d = w) => { const m = new THREE.Mesh(ballShape, ink(c)); m.position.set(x, y, z); m.scale.set(w, h, d); return m; };
+const BLUE = '#1F35B3', PINK = '#E4566A', RIM = '#FFFBF2', DARK = '#2B2927';
+
+/** has: 'eye' (the host's doodle eye), 'headphones', 'pen' */
+export function makeFigure(color = BLUE, has = []) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const back = line(NECK - HIP, color); back.position.y = NECK; body.add(back);
   const limb = (x, y, upper, lower, foot) => {
-    const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, y, 0); a.add(line(upper, pen)); b.position.y = -upper; b.add(line(lower, pen)); a.add(b);
-    if (foot) { const f = line(.08, pen); f.position.y = -lower; f.rotation.x = Math.PI / 2; b.add(f); }
+    const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, y, 0); a.add(line(upper, color)); b.position.y = -upper; b.add(line(lower, color)); a.add(b);
+    if (foot) { const f = line(.08, color); f.position.y = -lower; f.rotation.x = Math.PI / 2; b.add(f); }
     body.add(a); return { a, b };
   };
   const armL = limb(-.015, SHOULDER, .24, .24), armR = limb(.015, SHOULDER, .24, .24), legL = limb(-.015, HIP, .37, .35, true), legR = limb(.015, HIP, .37, .35, true);
   const head = new THREE.Group(); head.position.y = HEAD; body.add(head);
-  const open = 5.75, ring = new THREE.Mesh(new THREE.TorusGeometry(.148, R, 8, 40, open), pen); ring.rotation.z = 2; ring.scale.y = .95; head.add(ring);
-  for (const a of [0, open]) { const end = new THREE.Mesh(new THREE.SphereGeometry(R, 8, 6), pen); end.position.set(.148 * Math.cos(a), .148 * Math.sin(a), 0); ring.add(end); }
+  const ring = new THREE.Mesh(ringShape, ink(color)); ring.rotation.z = 2; ring.scale.y = .95; head.add(ring);
+  for (const a of [0, OPEN]) ring.add(ball(color, .148 * Math.cos(a), .148 * Math.sin(a), 0, R));
+  if (has.includes('headphones')) { head.add(new THREE.Mesh(bandShape, ink(DARK)), ball(DARK, -.18, -.01, 0, .035, .06, .045), ball(DARK, .18, -.01, 0, .035, .06, .045)); }
+  if (has.includes('pen')) { const p = ball(DARK, 0, -.25, -.01, .009, .07, .009); p.rotation.x = -1.1; armR.b.add(p); }
+  let lids = null;
+  if (has.includes('eye')) {
+    const eye = new THREE.Group(); eye.position.y = -.3; eye.rotation.z = 2.15; lids = new THREE.Group(); eye.add(lids);
+    lids.add(ball(BLUE, 0, 0, 0, .168, .1, .012), ball(RIM, 0, 0, 0, .148, .08, .02), ball(PINK, 0, 0, 0, .05, .05, .026), ball(BLUE, 0, 0, 0, .023, .023, .031));
+    for (const a of [-.75, 0, .75]) { const l = ball(BLUE, Math.sin(a) * .15, .1 + Math.cos(a) * .035, 0, .009, .032, .009); l.rotation.z = -a; eye.add(l); }
+    armL.b.add(eye);
+  }
 
-  /** heading: which way it walks. steps: how far through a pair of steps (0 to 2π). go: 0 standing, 1 walking. camYaw: the head always shows its round side */
-  return { root, pose(heading, steps, go, camYaw) {
-    root.rotation.y = heading; head.rotation.y = camYaw - heading;
+  /** heading: which way it faces. steps: how far through a pair of steps (0 to 2π). go: 0 standing, 1 walking. camYaw: the head always shows its round side.
+      doing: { sit, draw, wave, hold, talk, nod } each 0 to 1, and t, the time in seconds */
+  return { root, pose(heading, steps, go, camYaw, doing) {
+    root.rotation.y = heading; head.rotation.set(0, camYaw - heading, 0); head.position.y = HEAD;
     const s = Math.sin(steps), c = Math.cos(steps), bend = (v, k) => -k * Math.max(0, v);
     legL.a.rotation.set(s * .52 * go, 0, -.09); legL.b.rotation.x = bend(c, .85) * go;
     legR.a.rotation.set(-s * .52 * go, 0, .09); legR.b.rotation.x = bend(-c, .85) * go;
     armL.a.rotation.set(-s * .5 * go, 0, -.42 + .12 * go); armL.b.rotation.set(.12 + .4 * go, 0, .16);
     armR.a.rotation.set(s * .5 * go, 0, .42 - .12 * go); armR.b.rotation.set(.12 + .4 * go, 0, -.16);
     body.position.y = -.028 * go * Math.abs(s) + .006; body.rotation.x = -.05 * go;
+    if (!doing) return;
+    const { sit = 0, draw = 0, wave = 0, hold = 0, talk = 0, nod = 0, t = 0 } = doing;
+    const mix = (joint, x, z, k) => { joint.rotation.x += (x - joint.rotation.x) * k; joint.rotation.z += (z - joint.rotation.z) * k; };
+    if (sit) { body.position.y -= .24 * sit; for (const [l, z] of [[legL, -.2], [legR, .2]]) { mix(l.a, 1.32, z, sit); mix(l.b, -1.3, 0, sit); } }
+    if (talk) { mix(armR.a, .5 + .2 * Math.sin(t * 3.1), .55 + .12 * Math.sin(t * 2.3), talk); mix(armR.b, .9 + .35 * Math.sin(t * 4.3), 0, talk); }
+    const q = Math.floor(t * 9);                            // drawn by hand: the pen jumps in little steps, never glides
+    if (draw) { mix(armL.a, .95, -.28, draw); mix(armL.b, .76, .3, draw); mix(armR.a, .97 + .05 * Math.sin(q * 2.4), .1 + .13 * Math.sin(q * 1.7), draw); mix(armR.b, .74 + .07 * Math.sin(q * 3.1), -.1, draw); }
+    if (hold) { mix(armL.a, 0, -2.4, hold); mix(armL.b, 0, .25 + .05 * Math.sin(t * 2), hold); }
+    if (wave) { mix(armR.a, 0, 2.35, wave); mix(armR.b, 0, .3 + .5 * Math.sin(t * 10), wave); }
+    head.position.y -= .045 * nod; head.position.z = -.03 * nod;
+    if (lids) lids.scale.y = (t % 3.4) < .14 ? .12 : 1;     // the doodle eye blinks
   } };
 }

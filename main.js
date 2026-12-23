@@ -3,6 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { START, keepInside, route, clearView } from './walk.js';
 import { makeFigure } from './figure.js';
+import { makePeople, drawPeople } from './people.js';
 import { canShow, closeUp } from './pictures.js';
 
 const $ = id => document.getElementById(id);
@@ -66,7 +67,7 @@ async function build() {
   const daylight = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), new THREE.MeshBasicMaterial({ color: '#eef2f1' }));
   daylight.position.set(3, 1.95, 4.0); daylight.rotation.y = Math.PI; scene.add(trees, daylight);
   for (const o of scene.children) if (o.isMesh && o !== shade) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-  hang(plan.art, light);
+  hang(plan.art, light); invite();
   renderer.compile(scene, camera);
 }
 /* you, and your reflection in the floor */
@@ -91,6 +92,22 @@ function placeCamera(dt) {
   you.root.visible = reflection.root.visible = shade.visible = away > .6;
   for (const f of [you, reflection]) { f.root.position.set(me.x, 0, me.z); f.pose(me.heading, me.steps, me.go, me.yaw); }
   shade.position.x = me.x; shade.position.z = me.z;
+}
+/* everyone else in the room (people.js) */
+let crowd = null, showCrowd = () => false, crowdSeen = false, meeting = null, friend = null;
+function invite() {
+  const spots = art.filter(m => m.userData.show !== 'yours').map(({ userData: { mid, front, step } }) => ({ ...keepInside({ x: mid.x + front.x * step + front.z * .4, z: mid.z + front.z * step - front.x * .4 }), front }));
+  crowd = makePeople(spots, say); showCrowd = drawPeople(scene, crowd.people, shade);
+}
+const bubble = $('say'), headAt = new THREE.Vector3(); let speaker = null, quietAt = 0;
+function say(p, words, asked) { if (speaker && !asked || meeting && !asked) return; speaker = p; bubble.textContent = words; quietAt = performance.now() + 2600 + words.length * 45; bubble.hidden = false; }
+function placeBubble() {
+  if (!speaker) return;
+  if (performance.now() > quietAt) { speaker = null; bubble.hidden = true; return; }
+  headAt.set(speaker.x, (1.68 - .24 * speaker.sat) * speaker.size, speaker.z).project(camera);
+  const on = headAt.z < 1 && Math.abs(headAt.x) < 1.05 && Math.abs(headAt.y) < 1.4, W = stage.clientWidth, half = bubble.offsetWidth / 2 + 10; bubble.style.visibility = on ? '' : 'hidden';
+  const x = (headAt.x + 1) / 2 * W, held = Math.min(W - half, Math.max(half, x));
+  bubble.style.transform = `translate(${held}px,${Math.max(bubble.offsetHeight + 62, (1 - headAt.y) / 2 * stage.clientHeight)}px) translate(-50%,-100%)`; bubble.style.setProperty('--tail', x - held + 'px');
 }
 /* pictures: flat, with the room's own light on them. They arrive after the room, so you never wait for them */
 const waiting = [];
@@ -161,6 +178,8 @@ const ray = new THREE.Raycaster();
 function walkTo(x, y) {
   ray.setFromCamera(new THREE.Vector2(x / stage.clientWidth * 2 - 1, 1 - y / stage.clientHeight * 2), camera);
   const hit = ray.intersectObjects(solid)[0], pic = ray.intersectObjects(art)[0];
+  const who = tapped(hit ? hit.distance : 99, pic ? pic.distance : 99); if (who) return meet(who);
+  meeting = null;
   if (pic && (!hit || pic.distance < hit.distance + .06)) return visit(pic.object, pic.point);
   if (!hit) return;
   const to = hit.point.clone();
@@ -169,6 +188,20 @@ function walkTo(x, y) {
   if (path.length) hintDone('tap');
 }
 function go(to) { path = route({ x: me.x, z: me.z }, keepInside({ x: to.x, z: to.z })); stuck = 0; }
+/* tap a person: walk over and say hi */
+function tapped(wall, pic) {
+  let best = null, near = Math.min(wall, pic) + .15; const o = ray.ray.origin, d = ray.ray.direction, top = new THREE.Vector3(), low = new THREE.Vector3(), on = new THREE.Vector3();
+  for (const p of crowd.people) { const g = ray.ray.distanceSqToSegment(low.set(p.x, .15, p.z), top.set(p.x, (1.5 - .24 * p.sat) * p.size, p.z), on), far = on.sub(o).dot(d); if (g < .05 && far < near) { near = far; best = p; } }
+  return best;
+}
+function meet(p) {
+  const d = Math.hypot(p.x - me.x, p.z - me.z); chosen = null;
+  if (d < 1.9) { crowd.greet(p, me); hintDone('tap'); return; }
+  if (!p.sat) p.held = d / PACE + 3;                        // waits for you
+  // seated: come round to their side of the table
+  const front = { x: (me.x - p.x) / d, z: (me.z - p.z) / d }; go(p.seat ? { x: p.seat.stand.x + (me.x < p.x ? -.6 : .6), z: p.seat.stand.z } : { x: p.x + front.x * 1.2, z: p.z + front.z * 1.2 });
+  face = null; meeting = p; hintDone('tap');
+}
 /* tap a picture: from far, walk up to it. From near, open it */
 function visit(m, point) {
   const { mid, front, step, show } = m.userData, spot = show.startsWith('paper') ? point : mid;
@@ -184,7 +217,9 @@ let looking = null, chosen = null;      // chosen: the picture you tapped, which
 function noticeArt() {
   let best = null, score = .8;
   for (const m of art) { const { mid, step } = m.userData; if (Math.hypot(mid.x - me.x, mid.z - me.z) > step + 1) continue; const v = inView(m) + (m === chosen ? .3 : 0); if (v > score) { score = v; best = m; } }
-  if (best !== looking) { looking = best; $('look').hidden = !best; showHint(); }
+  let who = null, close = 1.9;                              // no picture in front of you: maybe a person
+  if (!best) for (const p of crowd.people) { const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz); if (d < close && (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d > .55) { close = d; who = p; } }
+  if (best !== looking || who !== friend) { looking = best; friend = who; $('look').hidden = !best && !who; $('look').textContent = best ? 'look closer' : 'say hi'; showHint(); }
 }
 const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 addEventListener('keydown', e => { if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { path = []; face = null; hintDone('walk'); } } });
@@ -203,6 +238,10 @@ function step(dt) {
     const dx = path[0].x - me.x, dz = path[0].z - me.z, d = Math.hypot(dx, dz);
     if (d < .06) { path.shift(); }
     else { const v = Math.min(PACE, path.length > 1 ? PACE : d * 3 + .15); vx = dx / d * v; vz = dz / d * v; }
+  }
+  if (meeting && !path.length) {
+    const p = meeting, d = Math.hypot(p.x - me.x, p.z - me.z); meeting = null;
+    if (d < 1.9) { crowd.greet(p, me); face = { x: p.x, y: 1.25, z: p.z, front: { x: (me.x - p.x) / d, z: (me.z - p.z) / d } }; }
   }
   if (face && !path.length) {                               // arrived: turn to face the picture
     const a = Math.atan2(face.front.x, face.front.z), d = Math.atan2(Math.sin(a - me.yaw), Math.cos(a - me.yaw)), up = Math.atan2(face.y - AIM - .12, Math.hypot(me.x - face.x, me.z - face.z) + BEHIND) - me.pitch, k = 1 - Math.exp(-dt * 7);
@@ -225,19 +264,22 @@ function step(dt) {
 }
 
 /* ---------- 4 the loop: draws only when something changed, which saves battery ---------- */
-let last = 0, ran = false, wide = false, readyAfter = 0;
+let last = 0, drawn = 0, ran = false, wide = false, readyAfter = 0;
 const times = [], all = { n: 0, ms: 0, slow: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last, dt = Math.min(.05, ms / 1000); last = now;
-  if (playing) step(dt);
-  if (!dirty) { ran = false; return; }
-  dirty = false;
+  if (playing) { step(dt); crowd.step(dt, me); }
+  // you moved: draw at full speed. Only the others moved: half speed is plenty, and nothing at all when they are out of sight
+  const mine = dirty; if (!mine && (!playing || now - drawn < 30)) { ran = false; return; }
+  dirty = false; drawn = now;
   if (playing) noticeArt();
-  placeCamera(dt);
+  placeCamera(dt); const seen = showCrowd(camera, me.yaw); placeBubble();
+  if (!mine && !seen && !crowdSeen) { ran = false; return; }
+  crowdSeen = seen;
   renderer.render(scene, camera);
-  if (playing && ran && ms < 1000) measure(ms);
-  ran = true;
+  if (playing && ran && mine && ms < 1000) measure(ms);
+  ran = mine;
 }
 function measure(ms) {
   times.push(ms); all.n++; all.ms += ms; if (ms > 34) all.slow++;
@@ -255,10 +297,10 @@ function showMeter(fps) {
 meter.onclick = () => { wide = !wide; meter.setAttribute('aria-expanded', wide); showMeter(); };
 
 /* ---------- 5 one small hint at a time ---------- */
-const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thumb: drag to look around'], ['tap', 'tap the floor or a picture to walk there']]
-  : [['look', 'drag to look around'], ['walk', 'W A S D or the arrow keys to walk'], ['tap', 'click the floor or a picture to walk there']];
+const hints = touch ? [['walk', 'left thumb: drag to walk'], ['look', 'right thumb: drag to look around'], ['tap', 'tap the floor, a picture or a person']]
+  : [['look', 'drag to look around'], ['walk', 'W A S D or the arrow keys to walk'], ['tap', 'click the floor, a picture or a person']];
 function hintDone(what) { const i = hints.findIndex(h => h[0] === what); if (i < 0) return; hints.splice(i, 1); setTimeout(showHint, 700); }
-function showHint() { $('hint').hidden = !hints.length || !!looking; if (hints.length) $('hint').textContent = hints[0][1]; }
+function showHint() { $('hint').hidden = !hints.length || !!looking || !!friend; if (hints.length) $('hint').textContent = hints[0][1]; }
 
 /* ---------- 6 look closer ---------- */
 const closer = $('closer'), strip = $('strip'), view = { x: 0, y: 0, zoom: 1 };
@@ -289,7 +331,7 @@ for (const t of ['pointerup', 'pointercancel']) $('frame').addEventListener(t, e
   view.x = px - (px - view.x) * k; view.y = py - (py - view.y) * k; place();
 });
 closer.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeCloser(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { view.x += e.key === 'ArrowLeft' ? 160 : -160; place(); } });
-$('back').onclick = closeCloser; $('look').onclick = () => looking && openCloser(looking);
+$('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(looking) : friend && crowd.greet(friend, me);
 
 /* ---------- 7 start ---------- */
 $('how').textContent = touch ? 'Left thumb walks, right thumb looks around.' : 'Drag to look around. W A S D or the arrow keys to walk.';
@@ -301,4 +343,4 @@ try {
   await build(); readyAfter = performance.now() / 1000;
   $('go').disabled = false; $('go').textContent = 'step in'; dirty = true; requestAnimationFrame(frame); bringPictures();
 } catch (e) { console.error(e); fail('The room didn’t load. Check your connection, then refresh the page.'); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, get crowd() { return crowd; }, meet, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
