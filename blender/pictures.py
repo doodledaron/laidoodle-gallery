@@ -1,4 +1,5 @@
 # makes web-sized pictures from the originals. usage: pictures.py <folder with the original pictures>
+# cover any face that shouldn't be public in the original first
 # art/  = people's doodles and photos      torn/ = laidoodle's own paper, signs and tags
 import os, sys; from PIL import Image
 Image.MAX_IMAGE_PIXELS=None; R=os.path.dirname(os.path.abspath(__file__))+'/../'; T=sys.argv[1]+'/'

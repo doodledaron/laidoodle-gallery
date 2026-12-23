@@ -2,7 +2,7 @@
 
 // Doodles and group photos are public since 24 Dec 2026, with their owners' OK.
 // Pictures in this list stay private: they show as blank paper everywhere. Keep them in .gitignore too.
-const PRIVATE = ['m2'];
+const PRIVATE = [];
 export const canShow = id => !PRIVATE.includes(id);
 
 const long = n => ({ title: `long paper ${n}`, files: [0, 1, 2, 3].map(i => `paper-${n}-${i}`) });

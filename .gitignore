@@ -1,6 +1,3 @@
 .DS_Store
 not-published/
 blender/bake/
-# pictures that stay private (see PRIVATE in pictures.js)
-art/m2.webp
-art/big/m2.webp
