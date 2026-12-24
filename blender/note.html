@@ -1,0 +1,28 @@
+<!DOCTYPE html><meta charset="utf-8"><title>window note</title>
+<!-- Draws art/vision-soon.webp, the torn note on the window. Change the words here, open it from a local server, and save the picture with note() in the console -->
+<style>@font-face{font-family:Cheesay;font-weight:700;src:url(../assets/fonts/cheesay-bold.woff2)}body{margin:0;background:#9ab}</style><canvas id="c" width="1500" height="900"></canvas>
+<script type="module">
+const c = document.getElementById('c'), g = c.getContext('2d'), BLUE = '#1F35B3', PINK = '#E4566A', TANG = '#E8792B', RIM = '#FFFBF2', SCRAP = '#ECE0C8';
+const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
+await document.fonts.load('700 100px Cheesay', 'vision');
+// a hand-torn edge: slow drift, small bites and fibres
+function torn(x, y, w, h, seed, drift, bite) {
+  const r = random(seed); g.beginPath();
+  for (const [x0, y0, x1, y1] of [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]]) {
+    const long = Math.hypot(x1 - x0, y1 - y0), n = Math.round(long / 7), nx = (y1 - y0) / long, ny = -(x1 - x0) / long, a = r() * 6, b = r() * 6;
+    for (let i = 0; i < n; i++) { const t = i / n, fade = Math.min(1, t * 9, (1 - t) * 9), off = fade * drift * (Math.sin(t * 7 + a) + .6 * Math.sin(t * 17 + b)) + (r() - .5) * bite; g.lineTo(x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off); }
+  } g.closePath();
+}
+const wob = (pts, color, width, seed) => { const r = random(seed); g.strokeStyle = color; g.lineWidth = width; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const [x, y] of pts) g.lineTo(x + (r() - .5) * 5, y + (r() - .5) * 5); g.stroke(); };
+g.save(); g.shadowColor = 'rgba(31,53,179,.28)'; g.shadowBlur = 16; g.shadowOffsetX = 5; g.shadowOffsetY = 10; g.fillStyle = RIM; torn(42, 74, 1416, 780, 23, 9, 13); g.fill(); g.restore();
+g.save(); torn(66, 98, 1366, 726, 91, 10, 12); g.fillStyle = SCRAP; g.fill(); g.clip();
+{ const r = random(7); for (let i = 0; i < 5200; i++) { g.fillStyle = r() < .5 ? 'rgba(120,95,55,.07)' : 'rgba(255,251,242,.16)'; g.fillRect(r() * 1500, r() * 900, 1 + r() * 9, 1 + r() * 2); } } g.restore();
+const say = (t, x, y, size, color) => { g.font = `700 ${size}px Cheesay`; g.fillStyle = color; g.fillText(t, x, y); };
+say('vision board', 128, 345, 330, BLUE); say('viewing place', 140, 565, 310, BLUE); say('still in progress...', 132, 752, 232, PINK);
+wob(Array.from({ length: 44 }, (_, i) => [140 + i * 22, 787 + 9 * Math.sin(i * .95)]), TANG, 11, 5);
+const s = (x, y, k) => wob([[0, -1], [.2, -.22], [1, 0], [.22, .2], [0, 1], [-.2, .22], [-1, 0], [-.22, -.2], [0, -1]].map(([a, b]) => [x + a * k * .8, y + b * k]), BLUE, 11, 9); s(1318, 226, 72);
+for (const [x, y, r, color] of [[1322, 690, 34, PINK], [1380, 645, 17, BLUE], [1390, 722, 10, BLUE]]) { g.fillStyle = color; g.beginPath(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, k = r * (1 + .1 * Math.sin(2 * a + r) + .06 * Math.sin(3 * a)); g.lineTo(x + k * Math.cos(a), y + k * Math.sin(a)); } g.fill(); }
+// two bits of tape that hold it to the glass
+for (const [x, y, turn, seed] of [[330, 78, -.07, 3], [1180, 76, .06, 8]]) { g.save(); g.translate(x, y); g.rotate(turn); g.fillStyle = 'rgba(247,239,223,.9)'; g.shadowColor = 'rgba(31,53,179,.16)'; g.shadowBlur = 6; g.shadowOffsetY = 3; torn(-105, -33, 210, 66, seed, 0, 8); g.fill(); g.restore(); }
+window.note = () => c.toDataURL('image/webp', .8); window.ready = true;
+</script>

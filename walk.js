@@ -4,6 +4,7 @@ const room = { x0: -12.5 + BODY, x1: 12.5 - BODY, z0: -4.7 + BODY, z1: 4.7 - BOD
 // Things in the way, in metres: [centre x, centre z, width, depth]. You stay ROUND away from them.
 const ROUND = .28;
 const things = [
+  [7.98, 4.02, .34, .34],                                              // the yellow floor sign (sign.js)
   [-1.75, -.25, .18, 4.6],                                             // partition
   [4, -.45, 6.75, 2.05], [.35, 1.1, .24, .24], [.35, -2, .24, .24], [8.4, -2, .24, .24],   // long table with its seats, lamps
   [3.1, 3.82, 4.5, 1.86], [5.85, 3.78, .12, 1.8],                      // the drinks bar with its work bench, the slatted screen at its end

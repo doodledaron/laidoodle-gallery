@@ -71,6 +71,7 @@ Then open http://localhost:8773. There is nothing to install or build. On your o
 | `bar.js` | the coffee machine, taps, kettle and the glowing lamps |
 | `outside.js` | the street behind the windows: flat pictures standing at their real distance, never moving |
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
+| `sign.js` | the torn note on the window by the door (vision board viewing place, still in progress) and the yellow floor sign next to it |
 | `jam.js` | the next-jam board and poster, from laidoodle.my's public list of jams. If the list can't be reached, it shows the last copy it saw, up to 3 days old; with no copy, nothing hangs there |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |
