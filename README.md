@@ -23,6 +23,7 @@ If someone has the seat you want, they get up for you (the two introverts never 
 - Anyone who gets between you and the camera goes see-through.
 - Sound plays on an iPhone even with the silent switch on. It starts at your first tap.
 - The door button, top right, goes back to the menu: change who you are, or turn the sound off.
+- Opened inside Instagram, Threads, Facebook or TikTok? It asks you to open it in your own browser first (`?inapp` shows that screen anywhere).
 - Add `?fps` to the address to see how smoothly it runs. 60 is perfect, 30 or more is fine.
 
 ## Run it on your computer
@@ -40,12 +41,20 @@ Then open http://localhost:8773. There is nothing to install or build.
 3. **Pack.** `pack.py` squeezes the shapes and pictures into the small files in `room/`.
 4. **Play.** three.js draws them in the browser with WebGL. The people, drinks, movement and buttons are plain JavaScript, made as the game runs.
 
+## Keeping it fast
+
+- Phones and tablets get a lighter furniture picture (`room/things-phone.webp`), and big tablets draw slightly fewer dots.
+- The art downloads before the music.
+- If a phone stays under 45 frames a second, the picture gets a little softer, then the floor stops reflecting, then softer again. One hiccup changes nothing.
+- Nothing is drawn while nothing moves, which saves battery.
+
 ## What is where
 
 | File | What it does |
 |---|---|
 | `main.js` | the room, the thumbs, the loop that draws it |
 | `intro.js` | the five-second opening: a ride, "thank you boss!", the café door |
+| `inapp.js` | the "open in your own browser" screen for people coming from Instagram |
 | `menu.js`, `characters.js` | the main menu, how to play, and who you can be (names and their one-liners) |
 | `figure.js` | the stick figure and how it walks |
 | `people.js` | who is in the room, what they do and what they say |

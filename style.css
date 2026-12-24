@@ -17,6 +17,14 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #frame:active{cursor:grabbing}
 #soon{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
 #turn{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px}
+#inapp{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;text-align:center;padding:32px;overflow:auto}
+#inapp svg{position:absolute;top:calc(14px + var(--t));right:18px;fill:none;stroke:var(--pink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#inapp h2{font-size:26px;line-height:1.2;max-width:11em}
+#inapp p{max-width:19em}
+#inapp ol{margin:0 0 6px;padding:14px 22px 14px 40px;background:#ECE0C8;text-align:left;line-height:1.7;rotate:-1deg}
+#inapp a{text-decoration:none}
+#inapp #stay{background:none;border:0;font:inherit;color:var(--blue);text-decoration:underline;padding:12px;cursor:pointer}
+@media (max-height:460px){#inapp{gap:8px;padding:14px 100px}#inapp h2{font-size:21px;max-width:none}}
 #turn h2{font-size:26px;line-height:1.2}
 #turn p{max-width:19em}
 #turn svg{fill:none;stroke:var(--blue);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}

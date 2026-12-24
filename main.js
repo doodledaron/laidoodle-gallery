@@ -17,13 +17,15 @@ import { makePointers } from './pointers.js';
 import { makeSounds } from './sound.js';
 import { makeMenu } from './menu.js';
 import { playIntro, introDue } from './intro.js';
+import { askToMove } from './inapp.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
 const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
 // every button is a torn scrap of paper. scrap.look('words', 'icon', 'small words') changes what one says
 const scrap = {}; for (const [id, icon] of Object.entries({ look: 'eye', sip: 'mug', cup: 'down', back: 'left', prev: 'left', next: 'right', more: null, undo: null, done: null, hangit: 'heart', leaveit: null, hint: null, home: 'door', wave: 'wave', jump: 'jump', floor: 'sit' })) scrap[id] = torn($(id), icon);
-const sounds = makeSounds();
+let allUp; const pictures = new Promise(done => { allUp = done; });      // kept once everything hangs on the walls
+const sounds = makeSounds(pictures);
 stage.addEventListener('click', e => { if (e.target.closest?.('button')) sounds.play('tap'); });
 const menu = makeMenu({ host: $('front'), touch, onPlay: enter, onSound: on => { sounds.on = on; } });
 for (const t of ['pointerup', 'touchend', 'click', 'keydown']) stage.addEventListener(t, () => sounds.start(), true);      // phones allow sound only after a tap
@@ -38,11 +40,12 @@ const camera = new THREE.PerspectiveCamera(55, 1, .08, 140); camera.rotation.ord
 const me = { ...START, yaw: 1.2, pitch: -.17, heading: 1.2, steps: 0, go: 0, sat: 0, lean: 0, carry: 0, sip: 0, mode: null, y: 0, vy: 0, air: 0, squat: 0, ground: 0, down: false, twirl: 0, waving: 0, wave: 0 };   // yaw and pitch: where the camera looks. heading: where the figure faces
 
 let view = null;                                            // the close-up viewer, section 7
-let sideways = false, sharp = Math.min(devicePixelRatio, 2), dirty = true, playing = false, handTurned = false;
+const most = () => touch ? Math.min(2, Math.max(1.25, Math.sqrt(2.6e6 / (innerWidth * innerHeight)))) : 2;      // a big tablet has a lot of dots to fill
+let sideways = false, sharp = Math.min(devicePixelRatio, most()), dirty = true, playing = false, handTurned = false;
 // the opening film: once per visit, and only when the phone is the right way round. Before your first tap browsers keep it silent
 let filmed = false;
 function opening() {
-  if (filmed || !$('turn').hidden) return; filmed = true; if (!introDue()) return;
+  if (filmed || !$('turn').hidden || !$('inapp').hidden) return; filmed = true; if (!introDue()) return;
   const { color, has } = menu.choice; playIntro({ host: $('film'), menu: $('front'), color, has, onSound: name => { const s = { pop: 'pop', step: 'footstep', chime: 'step-in' }[name]; if (s) sounds.play(s); } });
 }
 function resize() {
@@ -73,7 +76,7 @@ function clearPaper(g) {
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(left), 1));
 }
 async function build() {
-  const [plan, bin, floor, walls, things, light, oak, trowel] = await Promise.all([get('room/room.json', 'json'), get('room/room.bin', 'arrayBuffer'), ...['floor', 'walls', 'things', 'art-light', 'oak', 'plaster'].map(n => picture(`room/${n}.webp`)), makeStreet(scene, src => picture(src).then(arrived))].map(p => p.then(arrived)));
+  const [plan, bin, floor, walls, things, light, oak, trowel] = await Promise.all([get('room/room.json', 'json'), get('room/room.bin', 'arrayBuffer'), ...['floor', 'walls', 'things', 'art-light', 'oak', 'plaster'].map(n => picture(`room/${n === 'things' && touch ? 'things-phone' : n}.webp`)), makeStreet(scene, src => picture(src).then(arrived))].map(p => p.then(arrived)));
   finish(oak, trowel);
   let at = 0;
   for (const [name, map] of [['floor', floor], ['walls', walls], ['things', things]]) {
@@ -422,7 +425,7 @@ function step(dt) {
 
 /* ---------- 4 the loop: draws only when something changed, which saves battery ---------- */
 let last = 0, drawn = 0, ran = false, wide = false, readyAfter = 0;
-const times = [], all = { n: 0, ms: 0, slow: 0 };
+const times = [], all = { n: 0, ms: 0, slow: 0 }; let settled = false, bad = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last, dt = Math.min(.05, ms / 1000); last = now;
@@ -444,10 +447,14 @@ function frame(now) {
 function measure(ms) {
   times.push(ms); all.n++; all.ms += ms; if (ms > 34) all.slow++;
   if (times.length < 45) return;
+  if (!settled) { times.length = 0; return; }      // pictures are still arriving: a hiccup now says nothing about the phone
   const fps = 1000 * times.length / times.reduce((a, b) => a + b); times.length = 0;
-  // struggling: draw a little softer rather than stutter
-  if (fps < 45 && sharp > 1) { sharp = Math.max(1, sharp - .25); renderer.setPixelRatio(sharp); renderer.setSize(stage.clientWidth, stage.clientHeight, false); }
-  else if (fps < 40 && shared.strong.value) { shared.strong.value = 0; dirty = true; }
+  // struggling twice in a row: a little softer, then no floor reflections, then softer again. Never on one hiccup
+  bad = fps < 45 ? bad + 1 : 0;
+  if (bad > 1) {
+    bad = 0; if (shared.strong.value && sharp <= 1.5) { shared.strong.value = 0; dirty = true; }
+    else if (sharp > 1) { sharp = Math.max(1, sharp - .25); renderer.setPixelRatio(sharp); renderer.setSize(stage.clientWidth, stage.clientHeight, false); dirty = true; }
+  }
   showMeter(fps);
 }
 function showMeter(fps) {
@@ -532,9 +539,11 @@ function enter(choice) {                                    // from the menu int
 }
 $('home').onclick = () => { letGo(); shutMenu(); me.down = false; path = []; face = null; playing = false; showHint(); menu.open(); };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); playing = false; menu.failed('the room went to sleep', 'wake it up'); });
+const stay = askToMove($('inapp'));      // inside Instagram: nothing starts until they choose
 addEventListener('resize', resize); resize();
+await stay; opening();
 try {
   await build(); readyAfter = performance.now() / 1000;
-  menu.ready(); dirty = true; requestAnimationFrame(frame); bringPictures().then(hangJams).catch(e => console.warn('no poster', e));
+  menu.ready(); dirty = true; requestAnimationFrame(frame); bringPictures().finally(() => { allUp(); setTimeout(() => { settled = true; }, 1500); }).then(hangJams).catch(e => console.warn('no poster', e));
 } catch (e) { console.error(e); menu.failed('the room didn’t load. check your connection?'); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { me, menu, sounds, get pointers() { return pointers; }, get view() { return view.view; }, openCloser, another, say, onScreen, get drinks() { return drinks; }, toCounter, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, shared, drawMirror, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { set quality(f) { settled = true; times.length = 0; for (let i = 0; i < 45; i++) measure(1000 / f); }, get sharp() { return sharp; }, get settled() { return settled; }, me, menu, sounds, get pointers() { return pointers; }, get view() { return view.view; }, openCloser, another, say, onScreen, get drinks() { return drinks; }, toCounter, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, shared, drawMirror, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };

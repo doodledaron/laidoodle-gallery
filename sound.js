@@ -8,7 +8,8 @@ function silence() {                                        // half a second of 
   put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
 }
-export function makeSounds() {
+/** pictures: a promise. The long loops (1.4 MB) wait for it, so the art gets the connection first */
+export function makeSounds(pictures = Promise.resolve()) {
   let ctx = null, all = null, list = null, ready = null, on = true, last = {}; const clips = new Map(), loops = {}, levels = {};
   try { on = localStorage.getItem(KEEP) !== 'off'; } catch {}
   const clip = file => { if (!clips.has(file)) clips.set(file, fetch('sounds/' + file).then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(() => null)); return clips.get(file); };
@@ -16,6 +17,7 @@ export function makeSounds() {
     ready = fetch('sounds/sounds.json').then(r => r.json()).catch(() => null); list = await ready; if (!list) return;      // no sound is fine, the room still works
     for (const n of Object.keys(list)) if (!LOOPS.includes(n) && !SKIP.includes(n)) list[n].files.forEach(clip);      // all at once: a slow one never holds up the music
     for (const name of LOOPS) (async () => {
+      if (name !== 'scribble-loop') await Promise.race([pictures, new Promise(r => setTimeout(r, 8000))]);
       const l = list[name], buffer = l && await clip(l.files[0]); if (!buffer) return;
       const source = ctx.createBufferSource(), gain = ctx.createGain(); Object.assign(source, { buffer, loop: true, loopStart: l.loopStart, loopEnd: l.loopEnd }); gain.gain.value = 0;
       source.connect(gain).connect(all); source.start(0, l.loopStart); loops[name] = gain; if (levels[name]) fade(name, levels[name]);

@@ -5,6 +5,7 @@ for n,q in (('floor',88),('walls',88),('things',88),('art',88)):
     im=Image.open(R+f'bake/{n}.png').convert('RGB')
     a=np.asarray(im).astype(float); im=Image.fromarray(np.clip(a+rng.normal(0,1.3,a.shape[:2])[...,None],0,255).round().astype('uint8'))   # fine grain hides colour steps
     im.save(R+f'../room/{"art-light" if n=="art" else n}.webp',quality=q,method=6); print(n,os.path.getsize(R+f'../room/{"art-light" if n=="art" else n}.webp')//1024,'KB')
+Image.open(R+'bake/things.png').convert('RGB').resize((2048,2048),Image.LANCZOS).save(R+'../room/things-phone.webp',quality=90,method=6)      # phones and tablets: less than half the memory
 for n,q in (('shops',78),('cars',84),('trees',80),('road',74)):                # the street (street.py)
     im=Image.open(R+f'bake/street-{n}.png'); im=im if n in ('cars','trees','shops') else im.convert('RGB'); im.save(R+f'../room/street-{n}.webp',quality=q,method=6); print(n,os.path.getsize(R+f'../room/street-{n}.webp')//1024,'KB')
 # shapes: millimetres and 16-bit picture positions, each corner stored once
