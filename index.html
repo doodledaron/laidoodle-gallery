@@ -48,6 +48,16 @@
   <p>If the screen stays put, turn the phone to the left anyway and tap below.</p>
   <button id="turned" class="btn">I’ve turned it</button>
 </section>
+<section id="door" aria-labelledby="door-title" hidden>
+  <h2 id="door-title">psst, been to a jam?</h2>
+  <p>This room is for people who’ve doodled with us. What’s your Instagram?</p>
+  <form>
+    <label for="who">your IG handle, no @ needed</label>
+    <input id="who" name="who" placeholder="yourhandle" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="120" required>
+    <button class="btn">let me in</button>
+  </form>
+  <p id="door-say" role="status"></p>
+</section>
 <section id="inapp" aria-labelledby="inapp-title" hidden>
   <svg viewBox="0 0 90 90" width="78" aria-hidden="true"><path d="M12 82C16 48 40 24 76 16M76 16L54 12M76 16L64 35"/></svg>
   <h2 id="inapp-title">it’s nicer in your own browser</h2>

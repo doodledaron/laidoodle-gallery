@@ -23,6 +23,7 @@ If someone has the seat you want, they get up for you (the two introverts never 
 - Anyone who gets between you and the camera goes see-through.
 - Sound plays on an iPhone even with the silent switch on. It starts at your first tap.
 - The door button, top right, goes back to the menu: change who you are, or turn the sound off.
+- For people who've been to a jam: it asks once for your IG handle (no @ needed) and checks laidoodle's guest list. One pass works on two devices.
 - Opened inside Instagram, Threads, Facebook or TikTok? It asks you to open it in your own browser first (`?inapp` shows that screen anywhere).
 - Add `?fps` to the address to see how smoothly it runs. 60 is perfect, 30 or more is fine.
 
@@ -32,7 +33,7 @@ If someone has the seat you want, they get up for you (the two introverts never 
 python3 -m http.server 8773
 ```
 
-Then open http://localhost:8773. There is nothing to install or build.
+Then open http://localhost:8773. There is nothing to install or build. On your own computer the front door is open.
 
 ## How the 3D is made
 
@@ -54,6 +55,7 @@ Then open http://localhost:8773. There is nothing to install or build.
 |---|---|
 | `main.js` | the room, the thumbs, the loop that draws it |
 | `intro.js` | the five-second opening: a ride, "thank you boss!", the café door |
+| `pass.js` | the front door: asks for an IG handle, and remembers this device. The guest list itself is `apps-script/Pass.gs` in the website's repo |
 | `inapp.js` | the "open in your own browser" screen for people coming from Instagram |
 | `menu.js`, `characters.js` | the main menu, how to play, and who you can be (names and their one-liners) |
 | `figure.js` | the stick figure and how it walks |

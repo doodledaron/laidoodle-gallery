@@ -18,6 +18,7 @@ import { makeSounds } from './sound.js';
 import { makeMenu } from './menu.js';
 import { playIntro, introDue } from './intro.js';
 import { askToMove } from './inapp.js';
+import { comeIn } from './pass.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
@@ -43,9 +44,9 @@ let view = null;                                            // the close-up view
 const most = () => touch ? Math.min(2, Math.max(1.25, Math.sqrt(2.6e6 / (innerWidth * innerHeight)))) : 2;      // a big tablet has a lot of dots to fill
 let sideways = false, sharp = Math.min(devicePixelRatio, most()), dirty = true, playing = false, handTurned = false;
 // the opening film: once per visit, and only when the phone is the right way round. Before your first tap browsers keep it silent
-let filmed = false;
+let filmed = false, welcome = null;                         // welcome: set once they may come in (pass.js)
 function opening() {
-  if (filmed || !$('turn').hidden || !$('inapp').hidden) return; filmed = true; if (!introDue()) return;
+  if (filmed || !$('turn').hidden || !$('inapp').hidden || !welcome) return; filmed = true; if (!introDue()) return;
   const { color, has } = menu.choice; playIntro({ host: $('film'), menu: $('front'), color, has, onSound: name => { const s = { pop: 'pop', step: 'footstep', chime: 'step-in' }[name]; if (s) sounds.play(s); } });
 }
 function resize() {
@@ -535,15 +536,15 @@ $('turned').onclick = () => { handTurned = true; resize(); };
 let inside = false;
 function enter(choice) {                                    // from the menu into the room, the first time and every time after
   you.wear(choice); reflects(you.root); playing = true; dirty = true; meter.hidden = !/[?&]fps/.test(location.search); showMeter(); showHint(); canvas.tabIndex = -1; canvas.focus({ preventScroll: true });
-  sounds.start(); sounds.level('room', 1); sounds.level('tune', 1); if (!inside) sounds.play('step-in'); inside = true;
+  sounds.start(); sounds.level('room', 1); sounds.level('tune', 1); if (!inside) sounds.play('step-in'); if (!inside && welcome?.name) note(`welcome back, ${welcome.name}!`); inside = true;
 }
 $('home').onclick = () => { letGo(); shutMenu(); me.down = false; path = []; face = null; playing = false; showHint(); menu.open(); };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); playing = false; menu.failed('the room went to sleep', 'wake it up'); });
 const stay = askToMove($('inapp'));      // inside Instagram: nothing starts until they choose
 addEventListener('resize', resize); resize();
-await stay; opening();
+await stay; const door = comeIn($('door')).then(name => { welcome = { name }; opening(); });      // the room loads while they type
 try {
   await build(); readyAfter = performance.now() / 1000;
-  menu.ready(); dirty = true; requestAnimationFrame(frame); bringPictures().finally(() => { allUp(); setTimeout(() => { settled = true; }, 1500); }).then(hangJams).catch(e => console.warn('no poster', e));
+  await door; menu.ready(); dirty = true; requestAnimationFrame(frame); bringPictures().finally(() => { allUp(); setTimeout(() => { settled = true; }, 1500); }).then(hangJams).catch(e => console.warn('no poster', e));
 } catch (e) { console.error(e); menu.failed('the room didn’t load. check your connection?'); }
 if (['localhost', '127.0.0.1'].includes(location.hostname)) window.test = { set quality(f) { settled = true; times.length = 0; for (let i = 0; i < 45; i++) measure(1000 / f); }, get sharp() { return sharp; }, get settled() { return settled; }, me, menu, sounds, get pointers() { return pointers; }, get view() { return view.view; }, openCloser, another, say, onScreen, get drinks() { return drinks; }, toCounter, get crowd() { return crowd; }, meet, seats, takeSeat, get table() { return table; }, get seat() { return seat; }, scene, shared, drawMirror, get friend() { return friend?.role; }, camera, art, get waiting() { return waiting.length; }, get looking() { return looking?.userData.show; }, get path() { return path; }, get dirty() { return dirty; }, renderer };

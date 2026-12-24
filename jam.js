@@ -2,7 +2,7 @@
 // and the big board on the partition, in the art space. They show the first coming jam with seats left. All full: the nearest one, with its waitlist. No answer: neither hangs, and the room is fine without them.
 import { drawn } from './scribble.js';
 
-const LIST = 'https://script.google.com/macros/s/AKfycbzu8hKQmmFOYPWd5bSI0vTuIKkAdCfVfolW63p57DgNaPTthDw_V73R5tNPegy6-u2j/exec';
+export const LIST = 'https://script.google.com/macros/s/AKfycbzu8hKQmmFOYPWd5bSI0vTuIKkAdCfVfolW63p57DgNaPTthDw_V73R5tNPegy6-u2j/exec';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** what you pay today, by the same rule as the website (LD.price in its data.js) */
