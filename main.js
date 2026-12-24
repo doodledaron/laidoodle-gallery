@@ -17,8 +17,9 @@ import { makePointers } from './pointers.js';
 import { makeSounds } from './sound.js';
 import { makeMenu } from './menu.js';
 import { playIntro, introDue } from './intro.js';
-import { askToMove } from './inapp.js';
+import { askToMove, inApp } from './inapp.js';
 import { comeIn } from './pass.js';
+import { goFull, tellFull } from './full.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
@@ -535,12 +536,13 @@ $('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(
 $('turned').onclick = () => { handTurned = true; resize(); };
 let inside = false;
 function enter(choice) {                                    // from the menu into the room, the first time and every time after
+  goFull();
   you.wear(choice); reflects(you.root); playing = true; dirty = true; meter.hidden = !/[?&]fps/.test(location.search); showMeter(); showHint(); canvas.tabIndex = -1; canvas.focus({ preventScroll: true });
   sounds.start(); sounds.level('room', 1); sounds.level('tune', 1); if (!inside) sounds.play('step-in'); if (!inside && welcome?.name) note(`welcome back, ${welcome.name}!`); inside = true;
 }
 $('home').onclick = () => { letGo(); shutMenu(); me.down = false; path = []; face = null; playing = false; showHint(); menu.open(); };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); playing = false; menu.failed('the room went to sleep', 'wake it up'); });
-const stay = askToMove($('inapp'));      // inside Instagram: nothing starts until they choose
+tellFull(inApp); const stay = askToMove($('inapp'));      // inside Instagram: nothing starts until they choose
 addEventListener('resize', resize); resize();
 await stay; const door = comeIn($('door')).then(name => { welcome = { name }; opening(); });      // the room loads while they type
 try {

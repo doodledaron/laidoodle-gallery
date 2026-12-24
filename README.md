@@ -24,6 +24,7 @@ If someone has the seat you want, they get up for you (the two introverts never 
 - Sound plays on an iPhone even with the silent switch on. It starts at your first tap.
 - The door button, top right, goes back to the menu: change who you are, or turn the sound off.
 - For people who've been to a jam: it asks once for your IG handle (no @ needed) and checks laidoodle's guest list. One pass works on two devices.
+- Full screen: Android does it by itself when you tap play. iPhones don't allow it for web pages, so add the gallery to the home screen and open it from there.
 - Opened inside Instagram, Threads, Facebook or TikTok? It asks you to open it in your own browser first (`?inapp` shows that screen anywhere).
 - Add `?fps` to the address to see how smoothly it runs. 60 is perfect, 30 or more is fine.
 
@@ -56,6 +57,7 @@ Then open http://localhost:8773. There is nothing to install or build. On your o
 | `main.js` | the room, the thumbs, the loop that draws it |
 | `intro.js` | the five-second opening: a ride, "thank you boss!", the café door |
 | `pass.js` | the front door: asks for an IG handle, and remembers this device. The guest list itself is `apps-script/Pass.gs` in the website's repo |
+| `full.js`, `app.webmanifest` | full screen on Android, and the home-screen version for iPhone |
 | `inapp.js` | the "open in your own browser" screen for people coming from Instagram |
 | `menu.js`, `characters.js` | the main menu, how to play, and who you can be (names and their one-liners) |
 | `figure.js` | the stick figure and how it walks |
