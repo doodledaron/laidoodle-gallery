@@ -55,7 +55,7 @@ Then open http://localhost:8773. There is nothing to install or build. On your o
 | File | What it does |
 |---|---|
 | `main.js` | the room, the thumbs, the loop that draws it |
-| `intro.js` | the five-second opening: a ride, "thank you boss!", the café door |
+| `intro.js` | the five-second opening, every time the page opens (phones are asked to turn sideways first): a ride, "thank you boss!", the café door |
 | `pass.js` | the front door: asks for an IG handle, and remembers this device. The guest list itself is `apps-script/Pass.gs` in the website's repo |
 | `full.js`, `app.webmanifest` | full screen on Android, and the home-screen version for iPhone |
 | `inapp.js` | the "open in your own browser" screen for people coming from Instagram |

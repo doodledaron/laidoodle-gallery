@@ -16,7 +16,7 @@ import { makeCloser } from './closer.js';
 import { makePointers } from './pointers.js';
 import { makeSounds } from './sound.js';
 import { makeMenu } from './menu.js';
-import { playIntro, introDue } from './intro.js';
+import { playIntro } from './intro.js';
 import { askToMove, inApp } from './inapp.js';
 import { comeIn } from './pass.js';
 import { goFull, tellFull } from './full.js';
@@ -44,10 +44,10 @@ const me = { ...START, yaw: 1.2, pitch: -.17, heading: 1.2, steps: 0, go: 0, sat
 let view = null;                                            // the close-up viewer, section 7
 const most = () => touch ? Math.min(2, Math.max(1.25, Math.sqrt(2.6e6 / (innerWidth * innerHeight)))) : 2;      // a big tablet has a lot of dots to fill
 let sideways = false, sharp = Math.min(devicePixelRatio, most()), dirty = true, playing = false, handTurned = false;
-// the opening film: once per visit, and only when the phone is the right way round. Before your first tap browsers keep it silent
+// the opening film: every time the page opens, and only when the phone is the right way round. Before your first tap browsers keep it silent
 let filmed = false, welcome = null;                         // welcome: set once they may come in (pass.js)
 function opening() {
-  if (filmed || !$('turn').hidden || !$('inapp').hidden || !welcome) return; filmed = true; if (!introDue()) return;
+  if (filmed || !$('turn').hidden || !$('inapp').hidden || !welcome) return; filmed = true;
   const { color, has } = menu.choice; playIntro({ host: $('film'), menu: $('front'), color, has, onSound: name => { const s = { pop: 'pop', step: 'footstep', chime: 'step-in' }[name]; if (s) sounds.play(s); } });
 }
 function resize() {
@@ -533,7 +533,7 @@ $('prev').onclick = () => another(-1); $('next').onclick = () => another(1);
 $('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(looking) : nearSeat ? takeSeat(nearSeat) : friend?.role === 'barista' ? toCounter() : friend && hello(friend);
 
 /* ---------- 8 start ---------- */
-$('turned').onclick = () => { handTurned = true; resize(); };
+$('turned').onclick = async () => { await goFull(); handTurned = true; resize(); };      // Android turns the screen by itself here, then the film starts
 let inside = false;
 function enter(choice) {                                    // from the menu into the room, the first time and every time after
   goFull();

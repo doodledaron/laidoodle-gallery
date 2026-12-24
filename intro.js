@@ -1,7 +1,7 @@
 // THE OPENING FILM. About 5 seconds: a doodler gets a ride, says "thank you boss!" and reaches the café.
 // The last picture is the main menu: same paper, same ground line, same door, same doodler in the same spot.
 //
-//   if (introDue()) playIntro({ host, menu, color, has, onSound(name) {}, onDone() {} });      // returns { skip(), playing }
+//   playIntro({ host, menu, color, has, onSound(name) {}, onDone() {} });      // returns { skip(), playing }. It plays every time the page opens
 //   host   an empty element inside #stage, on top of the menu. It is filled here and emptied again at the end
 //   menu   the element given to makeMenu(), already open. The film measures its door, doodler and ground line
 //   color, has   who you are, from characters.js
@@ -29,11 +29,7 @@ const TIME = {
 const WORDS = { thanks: 'thank you boss!', toot: 'toot!', shops: ['kumokko', 'salju senja', 'KUALI EMAS MART'] };
 const RIDE = 1050, SHOP = 206;   // how far the ride goes, and how wide a shop is (100 = 1 metre)
 
-const BLUE = '#1F35B3', PINK = '#E4566A', TANG = '#E8792B', PAPER = '#F7EFDF', SCRAP = '#ECE0C8', RIM = '#FFFBF2', SEEN = 'laidoodle-gallery-intro';
-
-/** true the first time in this visit (until the tab is closed). When the browser blocks storage it plays every time */
-export function introDue() { try { return !sessionStorage.getItem(SEEN); } catch { return true; } }
-const markSeen = () => { try { sessionStorage.setItem(SEEN, '1'); } catch { /* blocked: fine */ } };
+const BLUE = '#1F35B3', PINK = '#E4566A', TANG = '#E8792B', PAPER = '#F7EFDF', SCRAP = '#ECE0C8', RIM = '#FFFBF2';
 
 /* ---------- a pen ---------- */
 const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647, f = v => v.toFixed(1);
@@ -108,9 +104,9 @@ let films = 0;
 /** at: only for intro-test.html, holds the film still at that second */
 export function playIntro({ host, menu, color = BLUE, has = [], onSound = () => {}, onDone = () => {}, at = null }) {
   const who = { color, has }, id = 'intro-window-' + ++films, find = s => menu.querySelector(s);
-  let playing = true, frame = 0, t = at ?? 0, last = 0, cue = 0, beat = 0, place = null;
+  let playing = true, frame = 0, still = .3, t = at ?? 0,          // still: the first drawing waits this long, while the screen before it fades (style.css)
+    last = 0, cue = 0, beat = 0, place = null;
   const sound = name => { try { onSound(name); } catch (e) { console.warn('intro sound', e); } };
-  markSeen();
 
   function finish() {
     if (!playing) return; playing = false; cancelAnimationFrame(frame); watch?.disconnect(); removeEventListener('keydown', key, true);
@@ -180,7 +176,7 @@ export function playIntro({ host, menu, color = BLUE, has = [], onSound = () => 
   function tick(now) {
     if (!playing) return; frame = requestAnimationFrame(tick);
     if (at === null) {
-      t += last ? Math.min(.1, (now - last) / 1000) : 0; last = now;      // when loading the room makes the phone stutter, the film waits instead of jumping
+      const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (still > 0) { still -= dt; return; } t += dt;      // when loading the room makes the phone stutter, the film waits instead of jumping
       while (cue < CUES.length - 1 && CUES[cue][0] <= t) sound(CUES[cue++][1]);
       if (t >= TIME.end) { sound('chime'); return finish(); }
     } else if (now - last > 190) { last = now; beat++; } else return;

@@ -18,6 +18,11 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #soon{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
 #turn{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px}
 #inapp{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;text-align:center;padding:32px;overflow:auto}
+/* these screens fade in and out on the same paper, so the film behind them seems to follow on */
+:is(#turn,#door,#inapp){transition:opacity .15s .15s,display .3s allow-discrete}
+:is(#turn,#door,#inapp)>*{transition:opacity .15s}
+:is(#turn,#door,#inapp)[hidden],:is(#turn,#door,#inapp)[hidden]>*{opacity:0;pointer-events:none}
+@starting-style{:is(#turn,#door,#inapp):not([hidden]){opacity:0}}
 #inapp svg{position:absolute;top:calc(14px + var(--t));right:18px;fill:none;stroke:var(--pink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 #inapp h2{font-size:26px;line-height:1.2;max-width:11em}
 #inapp p{max-width:19em}
