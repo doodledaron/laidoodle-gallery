@@ -53,6 +53,7 @@ export function makePeople(art, say, sketch = () => true, full = () => false, dr
   function walk(p, to) { const end = keepInside({ x: to.x, z: to.z }); p.path = route({ x: p.x, z: p.z }, end); p.end = end; p.doing = 'walk'; p.stuck = 0; }
   const taken = (spot, p) => people.some(o => o !== p && gap(o.doing === 'walk' && o.end || o, spot) < .8);
   function next(p) {
+    if (p.bye) return arrive(p);
     p.friend = null; p.at = null; p.face = null;
     if (p.role === 'doodler' && p.visits <= 0) {            // done mingling: any free seat
       const free = seats.filter(s => !s.by), s = pick(free.filter(s => !full(s))) || pick(free); if (s) { s.by = p; p.seat = s; return walk(p, s.stand); }
@@ -69,6 +70,7 @@ export function makePeople(art, say, sketch = () => true, full = () => false, dr
   }
   function arrive(p) {
     p.path = [];
+    if (p.bye) { p.doing = 'stand'; p.wait = Infinity; p.face = p.bye.me; p.bye.here = true; return; }
     if (p.join) {                                           // here to sit on the floor with you
       p.join = null; p.wait = between(20, 32); if (!sitter) { p.doing = 'stand'; p.wait = .6; return; }
       p.doing = 'floor'; p.face = sitter; p.hush = 25; say(p, pick(REACT.sit), false); return;
@@ -85,6 +87,16 @@ export function makePeople(art, say, sketch = () => true, full = () => false, dr
     if (p.role === 'introvert') p.nodding = 1; else { p.waving = 1.7; if (!p.sat) p.held = 4; }
     if (words) say(p, shows && p.role === 'introvert' ? LINES.introvert[2] : LINES[p.role][p.line++ % LINES[p.role].length], asked);
   }
+  /** you are leaving: the host drops everything and hurries over to { x, z }. unseen: nobody can see them now, so they may start from closer by. bye.here turns true when they are with you */
+  function seeOff(me, to, unseen) {
+    const p = people[0]; if (p.friend?.friend === p) p.friend.friend = null;
+    Object.assign(p, { friend: null, join: null, at: null, face: null, soon: null, held: 0, talking: 0, waving: 0, cheering: 0, hush: 999, bye: { me, here: false } }); walk(p, to);
+    let left = 0; const way = [{ x: p.x, z: p.z }, ...p.path]; for (let i = 1; i < way.length; i++) left += gap(way[i - 1], way[i]);
+    if (unseen) for (left -= 4.6; left > 0 && p.path.length;) { const q = p.path[0], d = gap(p, q); if (d > left) { p.x += (q.x - p.x) * left / d; p.z += (q.z - p.z) * left / d; } else { p.x = q.x; p.z = q.z; p.path.shift(); } left -= d; }
+    return p;
+  }
+  /** you stayed after all */
+  function stay() { const p = people[0]; if (!p.bye) return; p.bye = null; p.doing = 'stand'; p.path = []; p.wait = 3; p.hush = 20; }
   let sitter = null;                                        // you, while you sit on the floor
   const sees = (p, me) => clearView({ x: p.x, y: 1.2, z: p.z }, { x: me.x - p.x, y: 0, z: me.z - p.z }) > .97;
   /** you did something: 'jump', 'spin', 'sit' or 'wave'. Whoever can see it reacts, the nearest first */
@@ -99,7 +111,7 @@ export function makePeople(art, say, sketch = () => true, full = () => false, dr
     }
     if (what !== 'sit') return;
     sitter = me; const f = me.heading, room = 2 - people.filter(p => p.join || p.doing === 'floor').length;      // up to two come and sit with you, where you can see them
-    const free = people.filter(p => (p.role === 'host' || p.role === 'doodler') && !p.seat && !p.join && (p.doing === 'walk' || p.doing === 'stand') && gap(p, me) < 7).sort((a, b) => gap(a, me) - gap(b, me));
+    const free = people.filter(p => !p.bye && (p.role === 'host' || p.role === 'doodler') && !p.seat && !p.join && (p.doing === 'walk' || p.doing === 'stand') && gap(p, me) < 7).sort((a, b) => gap(a, me) - gap(b, me));
     const spots = [.85, -.85, 1.7, -1.7, 0].map(a => ({ x: me.x - 1.15 * Math.sin(f + a), z: me.z - 1.15 * Math.cos(f + a) })).map(s => ({ s, q: keepInside({ ...s }) })).filter(({ s, q }) => gap(s, q) < .3 && gap(q, me) > .85 && sees(q, me) && !people.some(o => gap(o.join || o, q) < .75 && !free.includes(o))).map(({ q }) => q);
     for (const p of free.slice(0, room)) { const q = spots.shift(); if (!q) break; if (p.friend) { if (p.friend.friend === p) p.friend.friend = null; p.friend = null; } p.at = null; p.join = q; p.held = 0; p.talking = 0; walk(p, q); }
   }
@@ -135,7 +147,7 @@ export function makePeople(art, say, sketch = () => true, full = () => false, dr
       const q = p.path[0];
       if (!q) arrive(p);
       else if (gap(p, q) < (p.path.length > 1 ? .12 : .07)) p.path.shift();
-      else { const v = Math.min(p.role === 'host' ? 1.05 : .92, gap(p, q) * 3 + .2) * dt / gap(p, q); p.x += (q.x - p.x) * v; p.z += (q.z - p.z) * v; moving = true; face = toward(p, q); }
+      else { const v = Math.min(p.bye ? 2.3 : p.role === 'host' ? 1.05 : .92, gap(p, q) * 3 + .2) * dt / gap(p, q); p.x += (q.x - p.x) * v; p.z += (q.z - p.z) * v; moving = true; face = toward(p, q); }
     } else if (p.doing === 'floor') { p.wait -= dt; face = toward(p, me); if (p.wait <= 0 || !me.down || gap(p, me) > 2.4) { p.doing = 'stand'; p.wait = .8 + Math.random() * .5; p.face = null; } }
     else if (p.doing === 'stand') { p.wait -= dt; if (p.face) face = toward(p, p.face); if (p.wait <= 0) next(p); }
     else if (p.doing === 'draw') {
@@ -163,7 +175,7 @@ export function makePeople(art, say, sketch = () => true, full = () => false, dr
     ease('cheer', p.cheering > 0 ? 1 : 0); p.cheering -= dt; ease('ground', p.doing === 'floor' ? 1 : 0); ease('air', p.y ? 1 : 0); p.does.squat += ((p.hop > 0 && !p.y ? 1 : 0) - p.does.squat) * (1 - Math.exp(-dt * (p.hop > 0 ? 20 : 13)));
     p.does.nod = Math.sin(p.nodding * Math.PI) ** 2; p.does.t = p.t;
   }
-  return { people, greet, claim, notice, step(dt, me) { if (!me.down) sitter = null; for (const p of people) step(p, dt, me); } };
+  return { people, greet, claim, notice, seeOff, stay, step(dt, me) { if (!me.down) sitter = null; for (const p of people) step(p, dt, me); } };
 }
 
 /** Draws everyone with a handful of shared shapes, so six people cost a phone about as much as one. */

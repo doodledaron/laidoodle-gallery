@@ -3,6 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { START, keepInside, route, clearView } from './walk.js';
 import { makeSign, NOTE } from './sign.js';
+import { makeKeluar, DOOR } from './keluar.js';
 import { makeFigure } from './figure.js';
 import { makePeople, drawPeople, seats, quiet } from './people.js';
 import { makeTable, asPicture, PENS, TOP, makeSheet } from './table.js';
@@ -26,7 +27,7 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), stick = $('stick'), knob = stick.firstElementChild, meter = $('meter');
 const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
 // every button is a torn scrap of paper. scrap.look('words', 'icon', 'small words') changes what one says
-const scrap = {}; for (const [id, icon] of Object.entries({ look: 'eye', sip: 'mug', cup: 'down', back: 'left', prev: 'left', next: 'right', more: null, undo: null, done: null, hangit: 'heart', leaveit: null, hint: null, home: 'door', wave: 'wave', jump: 'jump', floor: 'sit' })) scrap[id] = torn($(id), icon);
+const scrap = {}; for (const [id, icon] of Object.entries({ look: 'eye', sip: 'mug', cup: 'down', back: 'left', prev: 'left', next: 'right', more: null, undo: null, done: null, goout: 'door', stayin: null, hangit: 'heart', leaveit: null, hint: null, home: 'door', wave: 'wave', jump: 'jump', floor: 'sit' })) scrap[id] = torn($(id), icon);
 let allUp; const pictures = new Promise(done => { allUp = done; });      // kept once everything hangs on the walls
 const sounds = makeSounds(pictures);
 stage.addEventListener('click', e => { if (e.target.closest?.('button')) sounds.play('tap'); });
@@ -67,6 +68,7 @@ function resize() {
 const local = e => sideways ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
 
 /* ---------- 2 the room ---------- */
+let wayOut = null;                  // the door, once it is there (keluar.js)
 const solid = [], art = [];          // what a tap can hit: solid shapes, and pictures you can look at closely
 const loader = new THREE.TextureLoader();
 const picture = async src => { const t = await loader.loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
@@ -97,7 +99,7 @@ async function build() {
   concrete(solid[0].material); for (const m of solid.slice(1)) { pieces(m.material); reflects(m); plainInMirror(m); }
   solid.push(...makeBar(scene)); makeLamps(scene);
   for (const o of scene.children) if (o.isMesh && o !== shade) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-  hang(plan.art, light); { const { note, sign } = makeSign(scene); solid.push(sign); art.push(note); waiting.push([note, NOTE.file]); } invite();
+  hang(plan.art, light); { const { note, sign } = makeSign(scene); solid.push(sign); art.push(note); waiting.push([note, NOTE.file]); } wayOut = makeKeluar(scene); invite();
   renderer.compile(scene, camera);
 }
 /* you */
@@ -205,6 +207,7 @@ const look = (dx, dy, k = TURN) => { me.yaw += dx * k; me.pitch = Math.min(.32, 
 
 canvas.addEventListener('pointerdown', e => {
   if (!playing || (e.pointerType === 'mouse' && e.button)) return;
+  if (me.mode === 'leave') { if (leaving.phase === 'say' && leaving.t > .6) leaving.t = 9; return; }      // a tap: no need to wait for the whole goodbye
   if (me.mode) return penDown(e);
   shutMenu(); spin.x = spin.y = 0;
   try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -241,7 +244,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); if (!playing || me.m
 const ray = new THREE.Raycaster();
 function walkTo(x, y) {
   ray.setFromCamera(new THREE.Vector2(x / stage.clientWidth * 2 - 1, 1 - y / stage.clientHeight * 2), camera);
-  const hit = ray.intersectObjects(solid)[0], pic = ray.intersectObjects(art)[0];
+  const hit = ray.intersectObjects(solid)[0], pic = ray.intersectObjects([...art, wayOut])[0];
   const who = tapped(hit ? hit.distance : 99, pic ? pic.distance : 99); if (who) { leaveSeat(); return who.role === 'barista' ? toCounter(who.x) : meet(who); }
   meeting = null; leaveSeat();
   if (pic && (!hit || pic.distance < hit.distance + .06)) return visit(pic.object, pic.point);
@@ -351,7 +354,7 @@ function keepOnStand(strokes, side) {
 /* tap a picture: from far, walk up to it. From near, open it */
 function visit(m, point) {
   const { mid, front, step, show } = m.userData, spot = show.startsWith('paper') ? point : mid;
-  if (Math.hypot(mid.x - me.x, mid.z - me.z) < step + 1.2 && inView(m) > .5) return openCloser(m);
+  if (Math.hypot(mid.x - me.x, mid.z - me.z) < step + 1.2 && inView(m) > .5) return m === wayOut ? askLeave() : openCloser(m);
   go({ x: spot.x + front.x * step - front.z * .5, z: spot.z + front.z * step + front.x * .5 }); face = { x: spot.x, y: spot.y, z: spot.z, front }; chosen = m;      // half a step to the left, so your head isn't in the way
 }
 // how squarely you are looking at a picture: 1 is straight at it, below 0 is from behind
@@ -362,7 +365,7 @@ function inView(m) {
 let looking = null, chosen = null, nearSeat = null, foundAt = 0;      // chosen: the picture you tapped, which wins over its neighbours
 function noticeArt() {
   let best = null, score = .8;
-  for (const m of art) { const { mid, step } = m.userData; if (Math.hypot(mid.x - me.x, mid.z - me.z) > step + 1) continue; const v = inView(m) + (m === chosen ? .3 : 0); if (v > score) { score = v; best = m; } }
+  for (const m of [...art, wayOut]) { const { mid, step } = m.userData; if (Math.hypot(mid.x - me.x, mid.z - me.z) > step + 1) continue; const v = inView(m) + (m === chosen ? .3 : 0); if (v > score) { score = v; best = m; } }
   let who = null, close = 1.9;                              // no picture in front of you: maybe a person
   if (!best) for (const p of crowd.people) { const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz); if (d < close && (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d > .55) { close = d; who = p; } }
   let spot = null; if (!best && !seat) for (const s of seats) if (Math.hypot(s.stand.x - me.x, s.stand.z - me.z) < .8 && (!s.by || s.by === me) && (!spot || beside(s, me) < beside(spot, me))) spot = s;
@@ -372,18 +375,18 @@ function noticeArt() {
   if (can) scrap.cup(can, can === 'pick it up' ? 'up' : 'down', key('F')); show($('cup'), !!can); scrap.sip('sip', 'mug', key('Q')); show($('sip'), !menu && !me.mode && drinks.canSip);
   // the button stays a moment after you turn away, so it doesn't blink on and off
   const now = performance.now(); if (best || who || spot) foundAt = now; else if ((looking || friend || nearSeat) && !menu && !me.mode && !seat && !drinks.making && now - foundAt < 260) { setTimeout(() => { dirty = true; }, 270); return; }
-  if (best !== looking || who !== friend || spot !== nearSeat) { looking = best; friend = who; nearSeat = spot; const [words, icon] = best?.userData.jam ? ['the next jam', 'star'] : best ? ['look closer', 'eye'] : spot ? ['sit and draw', 'pencil'] : who?.role === 'barista' ? ['order a drink', 'mug'] : ['say hi', 'hi']; if (best || who || spot) scrap.look(words, icon, best && titleOf(best) || key('E')); show($('look'), !!(best || who || spot)); showHint(); }
+  if (best !== looking || who !== friend || spot !== nearSeat) { looking = best; friend = who; nearSeat = spot; const [words, icon] = best === wayOut && best ? ['go home', 'door'] : best?.userData.jam ? ['the next jam', 'star'] : best ? ['look closer', 'eye'] : spot ? ['sit and draw', 'pencil'] : who?.role === 'barista' ? ['order a drink', 'mug'] : ['say hi', 'hi']; if (best || who || spot) scrap.look(words, icon, best && titleOf(best) || key('E')); show($('look'), !!(best || who || spot)); showHint(); }
 }
-const key = k => touch ? '' : `press ${k}`, titleOf = m => m.userData.jam ? m.userData.jam.when : m.userData.mine ? 'yours' : m.userData.show === 'yours' ? 'an empty stand' : closeUp(m.userData.show).title, PRESS = { KeyE: 'look', KeyQ: 'sip', KeyF: 'cup' };
+const key = k => touch ? '' : `press ${k}`, titleOf = m => m === wayOut ? 'laidoodle.my' : m.userData.jam ? m.userData.jam.when : m.userData.mine ? 'yours' : m.userData.show === 'yours' ? 'an empty stand' : closeUp(m.userData.show).title, PRESS = { KeyE: 'look', KeyQ: 'sip', KeyF: 'cup' };
 const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { e.preventDefault(); return shutMenu(); } if (playing && me.mode) { if (e.key === 'Escape') { e.preventDefault(); if ($('keep').hidden) $('done').click(); else standUp(); } if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); } return; } if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); return jump(); } if (e.code === 'KeyC' && !e.repeat) return sitDown(); if (e.code === 'KeyH' && !e.repeat) return waveHi(); if (PRESS[e.code] && !e.repeat && !$(PRESS[e.code]).hidden) { e.preventDefault(); return $(PRESS[e.code]).click(); } if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { leaveSeat(); path = []; face = null; hintDone('walk'); } } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { e.preventDefault(); return shutMenu(); } if (playing && me.mode === 'leave') { if (e.key === 'Escape' && leaving.phase === 'ask') { e.preventDefault(); stayHere(); } return; } if (playing && me.mode) { if (e.key === 'Escape') { e.preventDefault(); if ($('keep').hidden) $('done').click(); else standUp(); } if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); } return; } if (!playing || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); return jump(); } if (e.code === 'KeyC' && !e.repeat) return sitDown(); if (e.code === 'KeyH' && !e.repeat) return waveHi(); if (PRESS[e.code] && !e.repeat && !$(PRESS[e.code]).hidden) { e.preventDefault(); return $(PRESS[e.code]).click(); } if (MOVE[e.code] || /^Arrow/.test(e.code)) { e.preventDefault(); keys.add(e.code); if (MOVE[e.code]) { leaveSeat(); path = []; face = null; hintDone('walk'); } } });
 addEventListener('keyup', e => keys.delete(e.code));
 function letGo() { if (pen) { pen = null; table.end(); } keys.clear(); fingers.clear(); walkFinger = lookFinger = null; push.x = push.y = turnTo.x = turnTo.y = spin.x = spin.y = 0; restStick(); }
 addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 
 function step(dt) {
-  bounce(dt); sitting(dt); if (me.mode) return;
+  bounce(dt); sitting(dt); if (me.mode === 'leave') return goodbye(dt); if (me.mode) return;
   let sx = push.x, sy = push.y;
   for (const k of keys) if (MOVE[k]) { sx += MOVE[k][0]; sy += MOVE[k][1]; }
   const turn = keys.has('ArrowLeft') - keys.has('ArrowRight'); if (turn) look(turn * dt, 0, 1.7);
@@ -398,7 +401,9 @@ function step(dt) {
     if (d < .06) { path.shift(); }
     else { const v = Math.min(PACE, path.length > 1 ? PACE : d * 3 + .15); vx = dx / d * v; vz = dz / d * v; }
   }
+  if (sx || sy) chosen = null;                               // walking on your own: the picture you tapped before no longer comes first
   if (sx || sy || path.length) me.down = false; const up = Math.max(0, 1 - me.ground * 1.5); vx *= up; vz *= up;      // on the floor: get up first, then walk
+  if (wayOut && chosen === wayOut && !path.length) { chosen = null; if (!sx && !sy && Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 1.8) return askLeave(); }      // you tapped the door or its sign, and got there
   if (ordering && !path.length) { ordering = false; if (atBar()) openMenu(); }
   if (meeting && !path.length) {
     const p = meeting, d = Math.hypot(p.x - me.x, p.z - me.z); meeting = null;
@@ -423,6 +428,8 @@ function step(dt) {
   if (pace < .01) { speed.x = speed.z = 0; return; }
   const was = { x: me.x, z: me.z }; me.x += speed.x * dt; me.z += speed.z * dt; if (!path.length) keepInside(me, was);
   const foot = Math.floor(me.steps / Math.PI + .5); me.steps = (me.steps + Math.hypot(me.x - was.x, me.z - was.z) * 4.6) % (Math.PI * 2); if (!me.y && Math.floor(me.steps / Math.PI + .5) % 2 !== foot % 2) sounds.play('footstep', { loud: .5 + .5 * me.go, rate: .95 + Math.random() * .1 });      // feet move only as far as you do
+  // walking out through the door: ask first. Once, until you have stepped away from it again
+  const out = me.z > 4.12 && Math.abs(me.x - DOOR.x) < DOOR.half; if (!out && me.z < 3.7) outAsked = false; if (out && !path.length && speed.z > .6 && !outAsked) return askLeave();
   if (path.length && Math.hypot(me.x - was.x, me.z - was.z) < .1 * dt && (stuck += dt) > .4) path = [];
   dirty = true;
 }
@@ -438,7 +445,7 @@ function frame(now) {
   // you moved: draw at full speed. Only the others moved: half speed is plenty, and nothing at all when they are out of sight
   const mine = dirty; if (!mine && (!playing || now - drawn < 30)) { ran = false; return; }
   dirty = false; drawn = now;
-  if (playing) noticeArt();
+  if (playing && me.mode !== 'leave') noticeArt();
   if (playing) sounds.level('street', Math.max(.1, 1 - Math.min(4.7 - me.z, me.x + 12.5) / 7));      // louder by the windows
   placeCamera(dt); const seen = showCrowd(camera, me.yaw, me); sheet(crowd.people); drinks.place(); placeBubble();
   if (!mine && !seen && !crowdSeen) { ran = false; return; }
@@ -532,7 +539,29 @@ closer.addEventListener('keydown', e => {
   if (/^Arrow(Left|Right)$/.test(e.key)) { const d = e.key === 'ArrowLeft' ? -1 : 1; if (view.many || view.view.want.z > 1.05) view.slide(-d * 220); else another(d); }
 });
 $('prev').onclick = () => another(-1); $('next').onclick = () => another(1);
-$('back').onclick = closeCloser; $('look').onclick = () => looking ? openCloser(looking) : nearSeat ? takeSeat(nearSeat) : friend?.role === 'barista' ? toCounter() : friend && hello(friend);
+$('back').onclick = closeCloser; $('look').onclick = () => looking === wayOut && looking ? askLeave() : looking ? openCloser(looking) : nearSeat ? takeSeat(nearSeat) : friend?.role === 'barista' ? toCounter() : friend && hello(friend);
+
+/* ---------- 9 going home: the door asks first, then the host comes over to say bye bye ---------- */
+const HOME = 'https://laidoodle.my/'; let leaving = { phase: null, t: 0 }, outAsked = false;
+function askLeave() {
+  if (me.mode || !playing) return; shutMenu(); letGo(); path = []; face = null; chosen = null; meeting = null; ordering = false; me.down = false; speed.x = speed.z = 0; outAsked = true;
+  me.mode = 'leave'; leaving = { phase: 'ask', t: 0 }; $('leave').hidden = false; show($('look'), false); looking = friend = nearSeat = null; showHint(); sounds.play('rustle'); dirty = true; $('stayin').focus({ preventScroll: true });
+}
+function stayHere() { $('leave').hidden = true; crowd.stay(); me.mode = null; leaving = { phase: null, t: 0 }; showHint(); dirty = true; canvas.focus({ preventScroll: true }); }
+$('stayin').onclick = stayHere;
+$('goout').onclick = () => {
+  $('leave').hidden = true; if (speaker) { speaker = null; show(bubble, false); } const h = crowd.people[0]; headAt.set(h.x, 1, h.z).project(camera); const seen = headAt.z < 1 && Math.abs(headAt.x) < 1.1;
+  const spot = keepInside({ x: me.x - 1.15, z: me.z - .3 }); leaving = { phase: 'come', t: 0, host: crowd.seeOff(me, spot, !seen) }; say(h, 'wait, wait!', true); canvas.focus({ preventScroll: true });
+};
+function goodbye(dt) {                                      // the camera looks at the door, the host comes in from the side
+  leaving.t += dt; const { phase, t, host } = leaving, turn = 1 - Math.exp(-dt * 4), near = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)); me.go *= 1 - Math.exp(-dt * 10);
+  if (phase === 'ask') return; dirty = true;
+  const half = (a, k) => ({ x: a.x + (camera.position.x - a.x) * k, z: a.z + (camera.position.z - a.z) * k }), to = half(host, .5); if (host.bye?.here) host.face = half(me, .62);      // both turn a little towards you, so you can see them wave
+  me.yaw += near(Math.PI, me.yaw) * turn; me.pitch += (.02 - me.pitch) * turn; me.heading += near(Math.atan2(me.x - to.x, me.z - to.z), me.heading) * (1 - Math.exp(-dt * 7));
+  if (phase === 'come' && (host.bye?.here || t > 5)) { Object.assign(leaving, { phase: 'say', t: 0 }); host.waving = 2.6; me.waving = 2; say(host, `byebye${welcome?.name ? ', ' + welcome.name : ''}! see u at the next jam`, true); }
+  if (phase === 'say' && t > 3.2) { leaving.phase = 'go'; $('bye').hidden = false; sounds.play('step-in'); setTimeout(() => { location.href = HOME; }, 520); }
+}
+addEventListener('pageshow', e => { if (e.persisted && leaving.phase === 'go') { $('bye').hidden = true; stayHere(); } });      // came back with the back button
 
 /* ---------- 8 start ---------- */
 $('turned').onclick = async () => { await goFull(); handTurned = true; resize(); };      // Android turns the screen by itself here, then the film starts
