@@ -2,6 +2,7 @@
 // Light and shadows were painted into the pictures beforehand (see blender/), so the phone only draws flat pictures.
 import * as THREE from './vendor/three.module.min.js';
 import { START, keepInside, route, clearView } from './walk.js';
+import { makeSign, NOTE } from './sign.js';
 import { makeFigure } from './figure.js';
 import { makePeople, drawPeople, seats, quiet } from './people.js';
 import { makeTable, asPicture, PENS, TOP, makeSheet } from './table.js';
@@ -96,7 +97,7 @@ async function build() {
   concrete(solid[0].material); for (const m of solid.slice(1)) { pieces(m.material); reflects(m); plainInMirror(m); }
   solid.push(...makeBar(scene)); makeLamps(scene);
   for (const o of scene.children) if (o.isMesh && o !== shade) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-  hang(plan.art, light); invite();
+  hang(plan.art, light); { const { note, sign } = makeSign(scene); solid.push(sign); art.push(note); waiting.push([note, NOTE.file]); } invite();
   renderer.compile(scene, camera);
 }
 /* you */
@@ -245,6 +246,7 @@ function walkTo(x, y) {
   meeting = null; leaveSeat();
   if (pic && (!hit || pic.distance < hit.distance + .06)) return visit(pic.object, pic.point);
   if (!hit) return;
+  if (hit.object.name === 'caution') { const note = art.find(m => m.userData.show === NOTE.show); return visit(note, note.userData.mid); }      // the yellow sign sends you to the note on the window
   const chair = hit.object.name === 'things' && seatAt(hit.point); if (chair) return takeSeat(chair);
   if ((hit.object.name === 'machines' || hit.object.name === 'things' && hit.point.x > .8 && hit.point.x < 5.5 && hit.point.z > 2.85)) return toCounter(hit.point.x);
   const sign = hit.object.name === 'floor' && pointers.at(hit.point); if (sign) return sign.go();
