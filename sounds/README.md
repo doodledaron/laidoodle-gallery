@@ -2,7 +2,7 @@
 
 Soft and small: pen, paper, pops, plucks.
 
-All of these are made from scratch by `make.py`, out of sine waves and noise. There are no recordings, no samples and no borrowed melodies, so there is nothing to license or credit.
+All but one are made from scratch by `make.py`, out of sine waves and noise. There are no samples and no borrowed melodies, so there is nothing to license or credit. The exception is `byebye`: a real voice, recorded by laidoodle and cleaned up.
 
 | Name | What it is for |
 |---|---|
@@ -15,6 +15,7 @@ All of these are made from scratch by `make.py`, out of sine waves and noise. Th
 | `step-in` | four plucked notes as the room opens |
 | `done` | your drawing is finished, or hung up |
 | `talk-blue`, `talk-pink` (4 each) | tiny voices while a bubble writes itself. Blue is lower, pink is higher |
+| `byebye` | the host's goodbye at the door: the one real recording. `make.py` leaves it alone |
 | `coffee`, `teh-tarik`, `kombucha` | each drink being made |
 | `sip`, `cup-down` | drinking, and putting the cup on wood |
 | `steam` | the coffee machine, now and then. Quieter the further away you are |

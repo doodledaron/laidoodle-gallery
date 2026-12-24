@@ -157,7 +157,8 @@ function invite() {
   baristas = crowd.people.filter(p => p.role === 'barista'); drinks = makeDrinks(scene, me, you, baristas, say, note); layHints();
 }
 const bubble = $('say'), balloon = makeBubble(bubble), headAt = new THREE.Vector3(); let speaker = null, quietAt = 0;
-function say(p, words, asked) { if (!asked && (speaker || meeting || seat || !$('menu').hidden)) return; speaker = p; quietAt = performance.now() + 2600 + words.length * 60; balloon.say(words, { color: p.color, thinking: p.role === 'rester' || p.role === 'introvert' }); const near = Math.max(0, 1 - Math.hypot(p.x - me.x, p.z - me.z) / 9); sounds.play('pop', { loud: near }); if (!words.startsWith('(')) sounds.talk(p.color === '#E4566A' ? 'pink' : 'blue', words, near); }
+function say(p, words, asked, spoken = 0) {      // spoken: seconds of a real recording that is playing for this line, so no made-up babble
+  if (!asked && (speaker || meeting || seat || !$('menu').hidden)) return; speaker = p; quietAt = performance.now() + Math.max(2600 + words.length * 60, spoken * 1000 + 900); balloon.say(words, { color: p.color, thinking: p.role === 'rester' || p.role === 'introvert' }); const near = Math.max(0, 1 - Math.hypot(p.x - me.x, p.z - me.z) / 9); sounds.play('pop', { loud: near }); if (!spoken && !words.startsWith('(')) sounds.talk(p.color === '#E4566A' ? 'pink' : 'blue', words, near); }
 function placeBubble() {
   if (!speaker) return;
   if (performance.now() > quietAt) { speaker = null; show(bubble, false); return; }
@@ -207,7 +208,7 @@ const look = (dx, dy, k = TURN) => { me.yaw += dx * k; me.pitch = Math.min(.32, 
 
 canvas.addEventListener('pointerdown', e => {
   if (!playing || (e.pointerType === 'mouse' && e.button)) return;
-  if (me.mode === 'leave') { if (leaving.phase === 'say' && leaving.t > .6) leaving.t = 9; return; }      // a tap: no need to wait for the whole goodbye
+  if (me.mode === 'leave') { if (leaving.phase === 'say' && leaving.t > .6) leaving.t = 99; return; }      // a tap: no need to wait for the whole goodbye
   if (me.mode) return penDown(e);
   shutMenu(); spin.x = spin.y = 0;
   try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -545,9 +546,9 @@ $('back').onclick = closeCloser; $('look').onclick = () => looking === wayOut &&
 const HOME = 'https://laidoodle.my/'; let leaving = { phase: null, t: 0 }, outAsked = false;
 function askLeave() {
   if (me.mode || !playing) return; shutMenu(); letGo(); path = []; face = null; chosen = null; meeting = null; ordering = false; me.down = false; speed.x = speed.z = 0; outAsked = true;
-  me.mode = 'leave'; leaving = { phase: 'ask', t: 0 }; $('leave').hidden = false; show($('look'), false); looking = friend = nearSeat = null; showHint(); sounds.play('rustle'); dirty = true; $('stayin').focus({ preventScroll: true });
+  me.mode = 'leave'; leaving = { phase: 'ask', t: 0 }; $('leave').hidden = false; show($('look'), false); looking = friend = nearSeat = null; showHint(); sounds.play('rustle'); sounds.warm('byebye'); dirty = true; $('stayin').focus({ preventScroll: true });
 }
-function stayHere() { $('leave').hidden = true; crowd.stay(); me.mode = null; leaving = { phase: null, t: 0 }; showHint(); dirty = true; canvas.focus({ preventScroll: true }); }
+function stayHere() { sounds.hushVoice(); $('leave').hidden = true; crowd.stay(); me.mode = null; leaving = { phase: null, t: 0 }; showHint(); dirty = true; canvas.focus({ preventScroll: true }); }
 $('stayin').onclick = stayHere;
 $('goout').onclick = () => {
   $('leave').hidden = true; if (speaker) { speaker = null; show(bubble, false); } const h = crowd.people[0]; headAt.set(h.x, 1, h.z).project(camera); const seen = headAt.z < 1 && Math.abs(headAt.x) < 1.1;
@@ -558,8 +559,8 @@ function goodbye(dt) {                                      // the camera looks 
   if (phase === 'ask') return; dirty = true;
   const half = (a, k) => ({ x: a.x + (camera.position.x - a.x) * k, z: a.z + (camera.position.z - a.z) * k }), to = half(host, .5); if (host.bye?.here) host.face = half(me, .62);      // both turn a little towards you, so you can see them wave
   me.yaw += near(Math.PI, me.yaw) * turn; me.pitch += (.02 - me.pitch) * turn; me.heading += near(Math.atan2(me.x - to.x, me.z - to.z), me.heading) * (1 - Math.exp(-dt * 7));
-  if (phase === 'come' && (host.bye?.here || t > 5)) { Object.assign(leaving, { phase: 'say', t: 0 }); host.waving = 2.6; me.waving = 2; say(host, `byebye${welcome?.name ? ', ' + welcome.name : ''}! see u at the next jam`, true); }
-  if (phase === 'say' && t > 3.2) { leaving.phase = 'go'; $('bye').hidden = false; sounds.play('step-in'); setTimeout(() => { location.href = HOME; }, 520); }
+  if (phase === 'come' && (host.bye?.here || t > 5)) { const voice = sounds.voice('byebye'); Object.assign(leaving, { phase: 'say', t: 0, long: Math.max(3.2, voice + .4) }); host.waving = Math.max(2.6, voice - .3); me.waving = Math.max(2, voice - 1); say(host, `byebye${welcome?.name ? ', ' + welcome.name : ''}! see u at the next jam`, true, voice); }
+  if (phase === 'say' && t > leaving.long) { leaving.phase = 'go'; sounds.hushVoice(); $('bye').hidden = false; sounds.play('step-in'); setTimeout(() => { location.href = HOME; }, 520); }
 }
 addEventListener('pageshow', e => { if (e.persisted && leaving.phase === 'go') { $('bye').hidden = true; stayHere(); } });      // came back with the back button
 

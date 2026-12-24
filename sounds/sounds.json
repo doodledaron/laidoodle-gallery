@@ -10,6 +10,7 @@
   "done": {"files": ["done.m4a"], "seconds": [1.2], "volume": 0.65, "loop": false, "when": "your drawing is finished, or hung on a stand"},
   "talk-blue": {"files": ["talk-blue-1.m4a", "talk-blue-2.m4a", "talk-blue-3.m4a", "talk-blue-4.m4a"], "seconds": [0.115, 0.135, 0.1, 0.14], "volume": 0.4, "loop": false, "when": "the lower voice: 3 to 6 while a bubble writes itself, 0.09 to 0.15 s apart, playbackRate 0.94 to 1.06"},
   "talk-pink": {"files": ["talk-pink-1.m4a", "talk-pink-2.m4a", "talk-pink-3.m4a", "talk-pink-4.m4a"], "seconds": [0.115, 0.135, 0.1, 0.14], "volume": 0.36, "loop": false, "when": "the higher voice, same way"},
+  "byebye": {"files": ["byebye.m4a"], "seconds": [4.021], "volume": 0.95, "loop": false, "when": "the host sees you off at the door. A real voice, played with sounds.voice(), and the music dips under it"},
   "coffee": {"files": ["coffee.m4a"], "seconds": [3.1], "volume": 0.62, "loop": false, "when": "kopi: the moment it is ordered (stream runs 0.7 to 2.5 s)"},
   "teh-tarik": {"files": ["teh-tarik.m4a"], "seconds": [2.5], "volume": 0.6, "loop": false, "delay": 0.6, "when": "teh tarik: pulled from up high (stream runs 0.7 to 2.5 s after ordering)"},
   "kombucha": {"files": ["kombucha.m4a"], "seconds": [2.7], "volume": 0.6, "loop": false, "delay": 0.55, "when": "kombucha: tap, pour, fizz (stream runs 0.7 to 2.5 s after ordering)"},

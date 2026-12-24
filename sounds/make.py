@@ -1,4 +1,4 @@
-# THE SOUNDS. Every sound in the gallery is made here from sine waves and noise: no recordings, no samples, no borrowed tunes.
+# THE SOUNDS. Every sound in the gallery but one is made here from sine waves and noise: no samples, no borrowed tunes. The one recording is byebye.m4a.
 # Needs Python with numpy, and ffmpeg.   Run:  python3 make.py   (all of them)   or   python3 make.py sip tap   (just those)
 # It writes the .m4a files and sounds.json into this folder. To change a sound, change its function and run it again.
 # House rule: soft and small. Pen, paper, pops, plucks.
@@ -214,7 +214,7 @@ if __name__ == '__main__':
         if s['name'] not in jobs: out[s['name']] = old[s['name']]; continue
         made = [j.result() for j in jobs[s['name']]]; start = made[0][2]
         out[s['name']] = dict(files=[m[0] for m in made], seconds=[m[1] for m in made], volume=s['volume'], loop=s['loop'], **(dict(loopStart=start, loopEnd=round(start + made[0][1], 6)) if s['loop'] else {}), **(dict(delay=s['delay']) if s['delay'] else {}), when=s['when'])
-    for k, v in json.loads((HERE / 'sounds.json').read_text()).items():      # keep the lines of the music in bgm/
-        if v['files'][0].startswith('bgm/'): out[k] = v
+    for k, v in json.loads((HERE / 'sounds.json').read_text()).items():      # keep the lines of the music in bgm/, and of the recorded voice
+        if v['files'][0].startswith('bgm/') or k == 'byebye': out[k] = v
     (HERE / 'sounds.json').write_text('{\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in out.items()) + '\n}\n')
     print(f'{sum(len(v["files"]) for v in out.values())} files, {sum(f.stat().st_size for f in HERE.glob("*.m4a")) / 1000:.0f} KB')

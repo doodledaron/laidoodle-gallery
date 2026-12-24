@@ -65,7 +65,7 @@ Then open http://localhost:8773. There is nothing to install or build. On your o
 | `scribble.js` | torn-paper buttons, hand-drawn icons and speech bubbles |
 | `closer.js` | holding a picture: drag, zoom, swipe |
 | `pointers.js` | the papers, arrow and trail on the floor |
-| `sound.js`, `sounds/` | the sounds, all made from scratch by `sounds/make.py`, and how loud each one is. The music and coffee-shop noise are in `sounds/bgm/`, with prompts for swapping in a Suno song |
+| `sound.js`, `sounds/` | the sounds, made from scratch by `sounds/make.py` except the host's recorded goodbye (`byebye.m4a`), and how loud each one is. The music and coffee-shop noise are in `sounds/bgm/`, with prompts for swapping in a Suno song |
 | `surfaces.js` | the floor's soft reflections, and the grain in concrete, plaster and wood |
 | `drinks.js` | the menu (names, colours, what the barista says) and the cups |
 | `bar.js` | the coffee machine, taps, kettle and the glowing lamps |
