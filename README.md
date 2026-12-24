@@ -33,6 +33,13 @@ python3 -m http.server 8773
 
 Then open http://localhost:8773. There is nothing to install or build.
 
+## How the 3D is made
+
+1. **Model.** The room is written as Python, not drawn by hand. `blender/` uses Blender as a Python package (`pip install bpy`), so the Blender app isn't needed.
+2. **Paint the light in.** Blender works out how the lamps and daylight fall, once, and saves the result as pictures. Phones then only show pictures instead of working out light.
+3. **Pack.** `pack.py` squeezes the shapes and pictures into the small files in `room/`.
+4. **Play.** three.js draws them in the browser with WebGL. The people, drinks, movement and buttons are plain JavaScript, made as the game runs.
+
 ## What is where
 
 | File | What it does |
