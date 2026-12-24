@@ -2,6 +2,8 @@
 
 A quiet 3D room you can walk around in a phone, tablet or computer browser, for [laidoodle](https://laidoodle.my), a doodling club in Kuala Lumpur.
 
+**Play it: https://doodledaron.github.io/laidoodle-gallery/**
+
 **Now: a front door.** A five-second opening, a main menu, and six doodlers to choose from. Inside: a long bar with two baristas, lamps that light, oak and plaster walls, and a street outside with the feel of SS2, PJ (every shop out there is made up; the road sign, Jalan SS2/64, is at the top of `outside.js`). You see your stick figure from behind, walk it around, look closer at what hangs there, say hi to people, draw at the long table, and order a pretend drink to carry around.
 If someone has the seat you want, they get up for you (the two introverts never have to). Your scribbles stay on your own phone: nothing is sent anywhere.
 
@@ -13,11 +15,13 @@ If someone has the seat you want, they get up for you (the two introverts never 
 - People notice: they hop and cheer, wave back, and up to two come and sit on the floor with you. The introverts only nod. Their words are in `REACT`, at the top of `people.js`.
 - Computer keys: E does what the blue button says, Q sips, F puts your drink down or picks it up. Scroll to bring the camera closer.
 - Scraps of paper on the floor show where something is waiting. Tap one to go there. A pink arrow points at the nearest one you haven't tried, and if you stand still a trail of dots shows the way.
-- Tap a picture to walk up to it, then "look closer". Pinch, tap or scroll to zoom, swipe for the next one, swipe down to put it back.
+- Tap a picture to walk up to it, then "look closer". Pinch, tap or scroll to zoom, swipe for the next one, swipe down to put it back. However many you flip through, you stay standing where you were.
 - Tap a stool or the table to sit and draw. Four pens, undo, and "done" to hang it on an empty stand.
 - Tap the counter or the barista to order: kopi, teh tarik or kombucha. Sip it, or leave it on a table.
 - Tap a person to walk over and say hi. Someone who is drawing turns round and holds up their paper for you.
-- The big board in the art space and the poster by the door show the next jam with seats left, and open its sign-up form.
+- The big board in the art space and the poster by the door show the next jam with seats left, today's price (early bird or bring a friend, while they last), and open its sign-up form.
+- Anyone who gets between you and the camera goes see-through.
+- Sound plays on an iPhone even with the silent switch on. It starts at your first tap.
 - The door button, top right, goes back to the menu: change who you are, or turn the sound off.
 - Add `?fps` to the address to see how smoothly it runs. 60 is perfect, 30 or more is fine.
 
@@ -47,7 +51,7 @@ Then open http://localhost:8773. There is nothing to install or build.
 | `bar.js` | the coffee machine, taps, kettle and the glowing lamps |
 | `outside.js` | the street behind the windows: flat pictures standing at their real distance, never moving |
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
-| `jam.js` | the next-jam board and poster, from laidoodle.my's public list of jams |
+| `jam.js` | the next-jam board and poster, from laidoodle.my's public list of jams. If the list can't be reached, it shows the last copy it saw, up to 3 days old; with no copy, nothing hangs there |
 | `walk.js` | where you can walk, the way round things, and where the camera fits |
 | `pictures.js` | the words for each picture, and whether people's doodles are public yet |
 | `style.css`, `index.html` | the page itself, buttons, notes and the "turn your phone" screen |
