@@ -7,7 +7,7 @@ export const canShow = id => !PRIVATE.includes(id);
 
 const long = n => ({ title: `long paper ${n}`, files: [0, 1, 2, 3].map(i => `paper-${n}-${i}`) });
 export const words = {
-  'paper-1': long(1), 'paper-2': long(2),
+  'paper-1': long(1), 'paper-2': long(2), 'paper-3': long(3),
   'yours': { title: 'yours after your next laidoodle sesh', link: ['find the next one', 'https://laidoodle.my'] },
   'vision-soon': { title: 'vision boards, coming soon' },
   'm1': { title: 'laidoodle #1' }, 'm15': { title: 'laidoodle #1.5' }, 'm2': { title: 'laidoodle #2' }, 'm3': { title: 'laidoodle #3' }, 'mv1': { title: 'vision board #1' },

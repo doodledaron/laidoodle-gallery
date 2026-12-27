@@ -3,6 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { START, keepInside, route, clearView } from './walk.js';
 import { makeSign, NOTE } from './sign.js';
+import { makeScroll, onTable, NEWEST } from './scroll.js';
 import { makeKeluar, DOOR } from './keluar.js';
 import { makeFigure } from './figure.js';
 import { makePeople, drawPeople, seats, quiet } from './people.js';
@@ -99,7 +100,7 @@ async function build() {
   concrete(solid[0].material); for (const m of solid.slice(1)) { pieces(m.material); reflects(m); plainInMirror(m); }
   solid.push(...makeBar(scene)); makeLamps(scene);
   for (const o of scene.children) if (o.isMesh && o !== shade) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-  hang(plan.art, light); { const { note, sign } = makeSign(scene); solid.push(sign); art.push(note); waiting.push([note, NOTE.file]); } wayOut = makeKeluar(scene); invite();
+  hang([...plan.art, ...NEWEST], light); art.forEach(onTable); solid.push(makeScroll(scene, shared.oak.value)); { const { note, sign } = makeSign(scene); solid.push(sign); art.push(note); waiting.push([note, NOTE.file]); } wayOut = makeKeluar(scene); invite();
   renderer.compile(scene, camera);
 }
 /* you */
@@ -366,7 +367,7 @@ function inView(m) {
 let looking = null, chosen = null, nearSeat = null, foundAt = 0;      // chosen: the picture you tapped, which wins over its neighbours
 function noticeArt() {
   let best = null, score = .8;
-  for (const m of [...art, wayOut]) { const { mid, step } = m.userData; if (Math.hypot(mid.x - me.x, mid.z - me.z) > step + 1) continue; const v = inView(m) + (m === chosen ? .3 : 0); if (v > score) { score = v; best = m; } }
+  for (const m of [...art, wayOut]) { const { mid, step } = m.userData; if (Math.hypot(mid.x - me.x, mid.z - me.z) > step + 1) continue; const v = inView(m) + (m === chosen ? .3 : m.userData.show === 'paper-3' ? .04 : 0); if (v > score) { score = v; best = m; } }
   let who = null, close = 1.9;                              // no picture in front of you: maybe a person
   if (!best) for (const p of crowd.people) { const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz); if (d < close && (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d > .55) { close = d; who = p; } }
   let spot = null; if (!best && !seat) for (const s of seats) if (Math.hypot(s.stand.x - me.x, s.stand.z - me.z) < .8 && (!s.by || s.by === me) && (!spot || beside(s, me) < beside(spot, me))) spot = s;
@@ -489,9 +490,9 @@ let pointers = null; const BEEN = 'laidoodle-gallery-been';
 function layHints() {
   const at = id => art.find(m => m.userData.show === id), group = ['big-eye2', 'rainbow-house', 'firework2', 'ink-eye'];
   const by = (id, icon, m, out = .8, shows = [id]) => { const { mid, front } = m.userData; return { id, icon, shows, x: mid.x + front.x * out, z: mid.z + front.z * out, go: () => visit(m, mid) }; };
-  const long = n => { const t = art.filter(m => m.userData.show === `paper-${n}`), m = t[n === 1 ? 2 : 1]; return by(`paper-${n}`, 'eye', m, 1); };
+  const long = n => { const t = art.filter(m => m.userData.show === `paper-${n}`), m = t[n === 1 ? 2 : 1]; return by(`paper-${n}`, 'eye', m, { 1: 1.65, 2: 1, 3: 1.1 }[n]); };      // paper 1 has the long low table in front of it
   let been = []; try { been = JSON.parse(localStorage.getItem(BEEN)) || []; } catch {}
-  pointers = makePointers(scene, [long(1), long(2), by('frames', 'eye', at('rainbow-house'), .9, group), by('memories', 'photo', at('m2'), 1.1, ['m1', 'm15', 'm2', 'm3', 'mv1']), ...['garden', 'brown-house2', 'hopscotch', 'sleepy-eyes'].map(id => by(id, 'eye', at(id))),
+  pointers = makePointers(scene, [long(3), long(1), long(2), by('frames', 'eye', at('rainbow-house'), .9, group), by('memories', 'photo', at('m2'), 1.1, ['m1', 'm15', 'm2', 'm3', 'mv1']), ...['garden', 'brown-house2', 'hopscotch', 'sleepy-eyes'].map(id => by(id, 'eye', at(id))),
     { id: 'bar', icon: 'mug', x: 3.1, z: COUNTER.z - .15, go: () => toCounter(3.1) },
     { id: 'table', icon: 'pencil', x: 4, z: 1.25, go: () => { const s = seats.filter(s => !s.by).sort((a, b) => beside(a.stand, me) - beside(b.stand, me))[0]; if (s) takeSeat(s); } },
     { id: 'corner', icon: 'sofa', x: -9.2, z: 2.25, go: () => meet(crowd.people.filter(p => p.role === 'rester').sort((a, b) => beside(a, me) - beside(b, me))[0]) }], new Set(Array.isArray(been) ? been : []));

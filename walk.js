@@ -6,6 +6,7 @@ const ROUND = .28;
 const things = [
   [7.98, 4.02, .34, .34],                                              // the yellow floor sign (sign.js)
   [-1.75, -.25, .18, 4.6],                                             // partition
+  [5.35, -4.14, 11.12, .98],                                            // the long low table with the newest paper (scroll.js)
   [4, -.45, 6.75, 2.05], [.35, 1.1, .24, .24], [.35, -2, .24, .24], [8.4, -2, .24, .24],   // long table with its seats, lamps
   [3.1, 3.82, 4.5, 1.86], [5.85, 3.78, .12, 1.8],                      // the drinks bar with its work bench, the slatted screen at its end
   [-8.2, 3.35, .12, 1.45], [-10.65, 2, .4, .6],                      // the screen by the resting corner, someone's stretched legs

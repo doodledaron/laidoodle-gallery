@@ -71,6 +71,7 @@ Then open http://localhost:8773. There is nothing to install or build. On your o
 | `bar.js` | the coffee machine, taps, kettle and the glowing lamps |
 | `outside.js` | the street behind the windows: flat pictures standing at their real distance, never moving |
 | `table.js` | the paper on the table: your scribbles and the doodlers' |
+| `scroll.js` | the long low table under paper 1 with the newest long paper (paper 3, December 2026) lying on it. Its pictures are cut in 4 like the others, but they are not made by `blender/` |
 | `sign.js` | the torn note on the window by the door (vision board viewing place, still in progress) and the yellow floor sign next to it |
 | `keluar.js` | the lit KELUAR sign over the door. Going to the door asks "quit already?"; on yes the host hurries over, waves and says byebye, then you go back to laidoodle.my (the asking and the goodbye are in `main.js`, section 9, the host's walk is `seeOff` in `people.js`) |
 | `jam.js` | the next-jam board and poster, from laidoodle.my's public list of jams. If the list can't be reached, it shows the last copy it saw, up to 3 days old; with no copy, nothing hangs there |
